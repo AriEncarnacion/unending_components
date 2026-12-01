@@ -491,13 +491,28 @@ export function startPull() {
       const localId = linked.get(repo.toLowerCase())
       if (localId) {
         const dir = dirOf(localId)
-        if ((await gitOk(dir, ["status", "--porcelain"])).out) {
-          notes.push(`${repo}: skipped, because ${localId} has changes that haven't shipped.`)
+        step(job, `Updating ${repo}`)
+        const fetched = await gitOk(dir, ["fetch", "--quiet", "--tags", "origin"])
+        if (!fetched.ok) {
+          notes.push(`${repo}: couldn't reach the repo (${fetched.err?.split("\n")[0]}).`)
           continue
         }
-        step(job, `Updating ${repo}`)
-        const pulled = await gitOk(dir, ["pull", "--quiet", "--ff-only", "--tags", "origin", "main"])
-        notes.push(pulled.ok ? `${repo}: up to date at v${await latestTag(dir)}.` : `${repo}: couldn't fast-forward (${pulled.err?.split("\n")[0]}).`)
+        const local = (await gitOk(dir, ["status", "--porcelain"])).out
+          .split("\n")
+          .filter(Boolean)
+          .map((line) => line.slice(3).replace(/^"|"$/g, ""))
+        const incoming = (await gitOk(dir, ["diff", "--name-only", "HEAD", "origin/main"])).out.split("\n").filter(Boolean)
+        const clash = local.filter((file) => incoming.some((path) => path === file || (file.endsWith("/") && path.startsWith(file))))
+        if (clash.length) {
+          notes.push(`${repo}: not updated, because ${localId} has unshipped changes to ${clash.join(", ")} and the repo changed them too. Ship or discard those changes, then pull again.`)
+          continue
+        }
+        const pulled = await gitOk(dir, ["pull", "--quiet", "--ff-only", "--autostash", "--tags", "origin", "main"])
+        notes.push(
+          pulled.ok
+            ? `${repo}: up to date at v${await latestTag(dir)}${local.length ? `, keeping ${localId}'s unshipped changes` : ""}.`
+            : `${repo}: couldn't fast-forward (${pulled.err?.split("\n")[0]}).`
+        )
         continue
       }
       step(job, `Cloning ${repo}`)

@@ -1,9 +1,25 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { CopyIcon, EllipsisIcon, MoonIcon, PencilIcon, PlusIcon, SunIcon, Trash2Icon } from "lucide-react"
+import {
+  ArrowDownLeftIcon,
+  ArrowUpRightIcon,
+  BuildingIcon,
+  ChevronDownIcon,
+  CopyIcon,
+  EllipsisIcon,
+  GlobeIcon,
+  LaptopIcon,
+  LockIcon,
+  MoonIcon,
+  PencilIcon,
+  PlusIcon,
+  SearchIcon,
+  SunIcon,
+  Trash2Icon,
+} from "lucide-react"
+import { cn } from "cn"
 import { useTheme } from "next-themes"
 
 import { Button } from "@/components/ui/button"
@@ -12,10 +28,23 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@/components/ui/input-group"
 import type { FontOption } from "@/components/showcase/token-overrides"
 import { effectiveTokens } from "@/lib/design-systems/resolve"
 import type { Working } from "@/lib/design-systems/schema"
@@ -24,9 +53,16 @@ import { baseTokens } from "@/lib/tokens"
 
 import { UnendingMark } from "@/components/showcase/unending-mark"
 
-import { useDesignSystems } from "./provider"
-import { PullButton, ShipBadge, ShipProvider } from "./ship"
-import { DeleteDialog, MigrationDialog, NewSystemDialog, RenameDialog, UnsavedDot } from "./switcher"
+import { IsoStack, type IsoStackHandle } from "./iso-stack"
+import { useDesignSystems, type SystemSummary } from "./provider"
+import { PullButton, ShipProvider, useShip } from "./ship"
+import {
+  DeleteDialog,
+  MigrationDialog,
+  NewSystemDialog,
+  RenameDialog,
+  UnsavedDot,
+} from "./switcher"
 
 type Dialog =
   | { kind: "new"; from?: { id: string; name: string } }
@@ -36,109 +72,239 @@ type Dialog =
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme()
   return (
-    <Button variant="ghost" size="icon-sm" aria-label="Toggle dark mode" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label="Toggle dark mode"
+      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
+    >
       <SunIcon className="dark:hidden" />
       <MoonIcon className="hidden dark:block" />
     </Button>
   )
 }
 
-function Thumbnail({ working, fonts }: { working: Working; fonts: FontOption[] }) {
+function Thumbnail({
+  working,
+  fonts,
+  title,
+  className,
+}: {
+  working: Working
+  fonts: FontOption[]
+  title?: string
+  className?: string
+}) {
   const { resolvedTheme } = useTheme()
   const scheme = resolvedTheme === "dark" ? "dark" : "light"
   const tokens = effectiveTokens(baseTokens, working.system, "css")[scheme]
   const t = (token: string) => tokens[token]
   const family = (role: "heading" | "sans") =>
-    fonts.find((f) => f.id === working.system.tokens.theme[`--font-${role}`])?.family ?? `var(--font-${role})`
-  const radius = working.system.tokens.theme["--radius"] ?? baseTokens.light.radius
-  const scales = working.system.palette.scales.filter((s) => !s.hidden && !s.semantic).slice(0, 5)
+    fonts.find((f) => f.id === working.system.tokens.theme[`--font-${role}`])
+      ?.family ?? `var(--font-${role})`
+  const radius =
+    working.system.tokens.theme["--radius"] ?? baseTokens.light.radius
+  const scales = working.system.palette.scales
+    .filter((s) => !s.hidden && !s.semantic)
+    .slice(0, 5)
   return (
     <div
       aria-hidden
-      className="flex aspect-[4/3] flex-col justify-between gap-3 p-4"
+      className={cn("flex aspect-[4/3] gap-3 p-4", className)}
       style={{ background: t("background"), color: t("foreground") }}
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-2xl leading-none font-semibold" style={{ fontFamily: family("heading") }}>
-            Aa
-          </span>
-          <span className="truncate text-[0.7rem]" style={{ color: t("muted-foreground"), fontFamily: family("sans") }}>
-            The quick review
-          </span>
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span
+              className="truncate text-2xl leading-none font-semibold"
+              style={{ fontFamily: family("heading") }}
+            >
+              {title ?? "Aa"}
+            </span>
+            <span
+              className="truncate text-[0.7rem]"
+              style={{
+                color: t("muted-foreground"),
+                fontFamily: family("sans"),
+              }}
+            >
+              The quick review
+            </span>
+          </div>
+          <div className="flex shrink-0 gap-1">
+            {["destructive", "warning", "success", "info"].map((token) => (
+              <span
+                key={token}
+                className="size-2 rounded-full"
+                style={{ background: t(token) }}
+              />
+            ))}
+          </div>
         </div>
-        <div className="flex gap-1">
-          {["destructive", "warning", "success", "info"].map((token) => (
-            <span key={token} className="size-2 rounded-full" style={{ background: t(token) }} />
-          ))}
+        <div
+          className="ml-auto flex w-[62%] flex-col gap-2 p-2.5"
+          style={{
+            background: t("card"),
+            border: `1px solid ${t("border")}`,
+            borderRadius: `calc(${radius} * 1.4)`,
+          }}
+        >
+          <span
+            className="h-1.5 w-2/3 rounded-full"
+            style={{ background: t("muted") }}
+          />
+          <div className="flex gap-1.5">
+            <span
+              className="px-2 py-1 text-[0.6rem] font-medium"
+              style={{
+                background: t("primary"),
+                color: t("primary-foreground"),
+                borderRadius: radius,
+                fontFamily: family("sans"),
+              }}
+            >
+              Approve
+            </span>
+            <span
+              className="px-2 py-1 text-[0.6rem]"
+              style={{
+                background: t("secondary"),
+                color: t("secondary-foreground"),
+                borderRadius: radius,
+                fontFamily: family("sans"),
+              }}
+            >
+              Later
+            </span>
+          </div>
         </div>
       </div>
       <div
-        className="flex flex-col gap-2 p-2.5"
-        style={{ background: t("card"), border: `1px solid ${t("border")}`, borderRadius: `calc(${radius} * 1.4)` }}
+        className="flex w-2.5 shrink-0 flex-col overflow-hidden"
+        style={{ borderRadius: radius }}
       >
-        <span className="h-1.5 w-2/3 rounded-full" style={{ background: t("muted") }} />
-        <div className="flex gap-1.5">
-          <span
-            className="px-2 py-1 text-[0.6rem] font-medium"
-            style={{ background: t("primary"), color: t("primary-foreground"), borderRadius: radius, fontFamily: family("sans") }}
-          >
-            Approve
-          </span>
-          <span
-            className="px-2 py-1 text-[0.6rem]"
-            style={{ background: t("secondary"), color: t("secondary-foreground"), borderRadius: radius, fontFamily: family("sans") }}
-          >
-            Later
-          </span>
-        </div>
-      </div>
-      <div className="flex h-2.5 overflow-hidden" style={{ borderRadius: radius }}>
         {scales.flatMap((scale) =>
-          [3, 6, 9].map((i) => <span key={`${scale.id}-${i}`} className="flex-1" style={{ background: toCss(scale.steps[i - 1]) }} />)
+          [3, 6, 9].map((i) => (
+            <span
+              key={`${scale.id}-${i}`}
+              className="flex-1"
+              style={{ background: toCss(scale.steps[i - 1]) }}
+            />
+          ))
         )}
       </div>
     </div>
   )
 }
 
-function SystemCard({ id, fonts, onDialog }: { id: string; fonts: FontOption[]; onDialog: (dialog: Dialog) => void }) {
-  const ds = useDesignSystems()
-  const summary = ds.systems.find((s) => s.id === id)!
-  const copy = ds.workingFor(id)
-  if (!copy) return null
-  const tuned = Object.keys(copy.entries).length
+const LOCAL = "__local"
+const orgLabel = (org: string) => (org === LOCAL ? "On this Mac only" : org)
+
+function OrgAvatar({ org, person }: { org: string; person: boolean }) {
   return (
-    <div className="group/card relative flex flex-col gap-2.5">
-      <Link
-        href={`/${id}/system`}
-        className="overflow-hidden rounded-xl border bg-card outline-none transition-shadow hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        <Thumbnail working={copy} fonts={fonts} />
-      </Link>
-      <div className="flex items-start gap-2 px-0.5">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <Link href={`/${id}/system`} className="flex items-center gap-1.5 font-medium outline-none hover:underline focus-visible:underline">
-            <span className="truncate">{summary.name}</span>
-            {summary.dirty ? <UnsavedDot /> : null}
-          </Link>
-          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            <ShipBadge systemId={id} saved={summary.saved} />
-            <span>{tuned ? `${tuned} ${tuned === 1 ? "entry" : "entries"} tuned` : "No entries tuned"}</span>
-          </div>
-        </div>
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-5 shrink-0 items-center justify-center bg-muted text-[0.65rem] font-medium text-muted-foreground",
+        person ? "rounded-full" : "rounded-md"
+      )}
+    >
+      {org === LOCAL ? (
+        <LaptopIcon className="size-3" />
+      ) : (
+        org[0]?.toUpperCase()
+      )}
+    </span>
+  )
+}
+
+function Caption({
+  id,
+  onOpen,
+  onDialog,
+}: {
+  id: string
+  onOpen: (id: string) => void
+  onDialog: (dialog: Dialog) => void
+}) {
+  const ds = useDesignSystems()
+  const { state } = useShip()
+  const summary = ds.systems.find((s) => s.id === id)
+  if (!summary) return null
+  const status = state.status[id]
+  const visibility = status?.repo?.visibility
+  const line =
+    "flex items-center gap-2 text-[clamp(16px,0.94vw,20px)] text-muted-foreground [&_svg]:size-[0.9em]"
+  return (
+    <div className="flex animate-in flex-col items-start gap-2.5 duration-200 fade-in-0 slide-in-from-bottom-2">
+      <h1 className="mb-1.5 text-[clamp(40px,4.52vw,96px)] leading-[1.05] font-medium tracking-tight text-balance">
+        {summary.name}
+      </h1>
+      {visibility === "private" ? (
+        <span className={line}>
+          <LockIcon />
+          Private
+        </span>
+      ) : visibility === "public" ? (
+        <span className={line}>
+          <GlobeIcon />
+          Public
+        </span>
+      ) : visibility === "internal" ? (
+        <span className={line}>
+          <BuildingIcon />
+          Internal
+        </span>
+      ) : null}
+      {status?.version ? (
+        <span className={line}>v{status.version}</span>
+      ) : state.ready && (!status || status.status === "unshipped") ? (
+        <span className={line}>
+          <LaptopIcon />
+          Not shipped
+        </span>
+      ) : null}
+      {summary.dirty ? (
+        <span className={line}>
+          <UnsavedDot />
+          Unsaved changes
+        </span>
+      ) : null}
+      <div className="mt-3 flex items-center gap-1.5">
+        <Button size="sm" onClick={() => onOpen(id)}>
+          Open
+        </Button>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`${summary.name} actions`} />}>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`${summary.name} actions`}
+              />
+            }
+          >
             <EllipsisIcon />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuContent align="start" className="w-44">
             <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => ds.select(id)}>Open</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onDialog({ kind: "new", from: { id, name: summary.name } })}>
+              <DropdownMenuItem
+                onClick={() =>
+                  onDialog({ kind: "new", from: { id, name: summary.name } })
+                }
+              >
                 <CopyIcon />
                 Duplicate
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onDialog({ kind: "rename", system: { id, name: summary.name } })}>
+              <DropdownMenuItem
+                onClick={() =>
+                  onDialog({
+                    kind: "rename",
+                    system: { id, name: summary.name },
+                  })
+                }
+              >
                 <PencilIcon />
                 Rename
               </DropdownMenuItem>
@@ -147,7 +313,12 @@ function SystemCard({ id, fonts, onDialog }: { id: string; fonts: FontOption[]; 
             <DropdownMenuGroup>
               <DropdownMenuItem
                 variant="destructive"
-                onClick={() => onDialog({ kind: "delete", system: { id, name: summary.name, saved: summary.saved } })}
+                onClick={() =>
+                  onDialog({
+                    kind: "delete",
+                    system: { id, name: summary.name, saved: summary.saved },
+                  })
+                }
               >
                 <Trash2Icon />
                 Delete
@@ -157,6 +328,182 @@ function SystemCard({ id, fonts, onDialog }: { id: string; fonts: FontOption[]; 
         </DropdownMenu>
       </div>
     </div>
+  )
+}
+
+function SystemsStack({
+  fonts,
+  onOpen,
+  onDialog,
+}: {
+  fonts: FontOption[]
+  onOpen: (id: string) => void
+  onDialog: (dialog: Dialog) => void
+}) {
+  const ds = useDesignSystems()
+  const { state } = useShip()
+  const stack = React.useRef<IsoStackHandle>(null)
+  const [org, setOrg] = React.useState<string | null>(null)
+  const [query, setQuery] = React.useState("")
+  const [focus, setFocus] = React.useState(0)
+  const [caption, setCaption] = React.useState(0)
+
+  const loaded = !!state.ready
+  const me = state.ready?.owners[0]
+  const groups = new Map<string, SystemSummary[]>()
+  for (const system of ds.systems) {
+    const owner = state.status[system.id]?.repo?.repo.split("/")[0] ?? LOCAL
+    groups.set(owner, [...(groups.get(owner) ?? []), system])
+  }
+  const known = state.ready?.owners ?? []
+  const options = [
+    ...known.filter((o) => groups.has(o)),
+    ...[...groups.keys()]
+      .filter((o) => o !== LOCAL && !known.includes(o))
+      .sort(),
+    ...(groups.has(LOCAL) ? [LOCAL] : []),
+  ]
+  const active = loaded ? (org && groups.has(org) ? org : options[0]) : null
+  const inOrg = active ? (groups.get(active) ?? []) : ds.systems
+  const needle = query.trim().toLowerCase()
+  const items = needle
+    ? inOrg.filter((s) => s.name.toLowerCase().includes(needle))
+    : inOrg
+  const shown = items[caption] ?? items[0]
+
+  return (
+    <>
+      <IsoStack
+        ref={stack}
+        items={items}
+        itemKey={(s) => s.id}
+        itemLabel={(s) => s.name}
+        onOpen={(s) => onOpen(s.id)}
+        onFocusChange={setFocus}
+        onCaptionChange={setCaption}
+        renderCard={(s) => {
+          const copy = ds.workingFor(s.id)
+          return copy ? (
+            <span className="block size-full overflow-hidden rounded-xl border bg-card shadow-lg">
+              <Thumbnail
+                working={copy}
+                fonts={fonts}
+                title={s.name}
+                className="aspect-auto size-full"
+              />
+            </span>
+          ) : null
+        }}
+      />
+      {!items.length ? (
+        <div className="pointer-events-none fixed inset-0 grid place-items-center text-center text-sm text-muted-foreground">
+          <div className="flex flex-col gap-1">
+            <span className="font-medium text-foreground">
+              {needle
+                ? `No design systems match "${query.trim()}"`
+                : "No design systems here"}
+            </span>
+            <span>Try another name, or switch organization.</span>
+          </div>
+        </div>
+      ) : null}
+      <div
+        className="fixed z-20 flex flex-col items-start gap-8"
+        style={{ left: "67vw", top: "53vh", width: "calc(33vw - 2rem)" }}
+      >
+        <div className="flex items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="outline"
+                  className="gap-2 pl-1.5"
+                  disabled={!loaded}
+                />
+              }
+            >
+              {active ? (
+                <OrgAvatar org={active} person={active === me} />
+              ) : null}
+              <span>{active ? orgLabel(active) : "Loading…"}</span>
+              <ChevronDownIcon data-icon="inline-end" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-64">
+              <DropdownMenuRadioGroup
+                value={active ?? ""}
+                onValueChange={(value) => setOrg(String(value))}
+              >
+                {options.map((option) => (
+                  <React.Fragment key={option}>
+                    {option === LOCAL && options.length > 1 ? (
+                      <DropdownMenuSeparator />
+                    ) : null}
+                    <DropdownMenuRadioItem
+                      value={option}
+                      closeOnClick
+                      className="gap-2"
+                    >
+                      <OrgAvatar org={option} person={option === me} />
+                      <span className="truncate">{orgLabel(option)}</span>
+                      <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                        {groups.get(option)?.length}
+                      </span>
+                    </DropdownMenuRadioItem>
+                  </React.Fragment>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <InputGroup className="w-64 bg-background">
+            <InputGroupInput
+              id="search-design-systems"
+              placeholder="Search design systems"
+              aria-label="Search design systems"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <InputGroupAddon>
+              <SearchIcon />
+            </InputGroupAddon>
+          </InputGroup>
+        </div>
+        {shown ? (
+          <Caption
+            key={shown.id}
+            id={shown.id}
+            onOpen={onOpen}
+            onDialog={onDialog}
+          />
+        ) : null}
+      </div>
+      {items.length > 1 ? (
+        <div className="fixed right-8 bottom-6 z-20 flex items-center gap-3">
+          <Button
+            variant="outline"
+            size="icon"
+            className="rounded-full"
+            aria-label="Previous design system"
+            disabled={focus <= 0}
+            onClick={() => stack.current?.step(-1)}
+          >
+            <ArrowDownLeftIcon />
+          </Button>
+          <span className="min-w-16 text-center text-xs text-muted-foreground tabular-nums">
+            {Math.min(focus, items.length - 1) + 1} of {items.length}
+          </span>
+          <Button
+            variant="outline"
+            size="icon"
+            className="rounded-full"
+            aria-label="Next design system"
+            disabled={focus >= items.length - 1}
+            onClick={() => stack.current?.step(1)}
+          >
+            <ArrowUpRightIcon />
+          </Button>
+        </div>
+      ) : null}
+    </>
   )
 }
 
@@ -174,49 +521,18 @@ export function SystemsHome({ fonts }: { fonts: FontOption[] }) {
 
   return (
     <ShipProvider>
-      <div className="min-h-svh bg-background">
-        <header className="sticky top-0 z-10 border-b bg-background/90 backdrop-blur">
-          <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-8">
-            <span role="img" aria-label="Unending">
-              <UnendingMark className="text-foreground" />
-            </span>
-            <div className="flex items-center gap-1.5">
-              <ThemeToggle />
-              <PullButton />
-              <Button size="sm" onClick={() => open({ kind: "new" })} aria-label="New design system">
-                <PlusIcon data-icon="inline-start" />
-                <span className="sm:hidden">New</span>
-                <span className="hidden sm:inline">New design system</span>
-              </Button>
-            </div>
-          </div>
-        </header>
-        <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-8">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight">Design systems</h1>
-            <p className="text-sm text-muted-foreground text-pretty">
-              Each one is a palette, tokens and tuned entries, handed off whole to the apps linked to it.
-            </p>
-          </div>
-          {!ds.restored ? null : ds.systems.length ? (
-            <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {ds.systems.map((system) => (
-                <SystemCard key={system.id} id={system.id} fonts={fonts} onDialog={open} />
-              ))}
-              <button
-                type="button"
-                onClick={() => open({ kind: "new" })}
-                className="flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm text-muted-foreground outline-none hover:border-foreground/30 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <PlusIcon className="size-5" />
-                Start from the shadcn base
-              </button>
-            </div>
-          ) : (
-            <Empty className="border border-dashed">
+      <div className="h-svh overflow-hidden bg-background">
+        {!ds.restored ? null : ds.systems.length ? (
+          <SystemsStack fonts={fonts} onOpen={goTo} onDialog={open} />
+        ) : (
+          <div className="grid h-full place-items-center px-8">
+            <Empty className="max-w-lg border border-dashed">
               <EmptyHeader>
                 <EmptyTitle>No design systems yet</EmptyTitle>
-                <EmptyDescription>Start one on the shadcn base, then tune its palette, tokens and entries.</EmptyDescription>
+                <EmptyDescription>
+                  Start one on the shadcn base, then tune its palette, tokens
+                  and entries.
+                </EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
                 <Button onClick={() => open({ kind: "new" })}>
@@ -225,14 +541,47 @@ export function SystemsHome({ fonts }: { fonts: FontOption[] }) {
                 </Button>
               </EmptyContent>
             </Empty>
-          )}
-        </main>
+          </div>
+        )}
+        <header className="fixed top-6 left-8 z-30 flex items-center gap-6">
+          <span role="img" aria-label="Unending">
+            <UnendingMark className="text-foreground" />
+          </span>
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle />
+            <PullButton />
+            <Button size="sm" onClick={() => open({ kind: "new" })}>
+              <PlusIcon data-icon="inline-start" />
+              New design system
+            </Button>
+          </div>
+        </header>
       </div>
       {dialog?.kind === "new" ? (
-        <NewSystemDialog key={opened} open onOpenChange={close} from={dialog.from} onCreated={goTo} />
+        <NewSystemDialog
+          key={opened}
+          open
+          onOpenChange={close}
+          from={dialog.from}
+          onCreated={goTo}
+        />
       ) : null}
-      {dialog?.kind === "rename" ? <RenameDialog key={opened} open onOpenChange={close} system={dialog.system} /> : null}
-      {dialog?.kind === "delete" ? <DeleteDialog key={opened} open onOpenChange={close} system={dialog.system} /> : null}
+      {dialog?.kind === "rename" ? (
+        <RenameDialog
+          key={opened}
+          open
+          onOpenChange={close}
+          system={dialog.system}
+        />
+      ) : null}
+      {dialog?.kind === "delete" ? (
+        <DeleteDialog
+          key={opened}
+          open
+          onOpenChange={close}
+          system={dialog.system}
+        />
+      ) : null}
       <MigrationDialog fonts={fonts} onCreated={goTo} />
     </ShipProvider>
   )
