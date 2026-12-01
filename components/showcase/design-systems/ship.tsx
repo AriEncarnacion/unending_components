@@ -412,7 +412,7 @@ export function PullButton() {
         <div className="flex flex-col gap-3">
           <p className="text-xs text-muted-foreground text-pretty">
             Finds every design-system repo you or your orgs own (tagged unending-design-system on GitHub), clones the ones missing here and
-            updates the rest. Systems with changes that haven&apos;t shipped are left alone.
+            updates the rest. Changes you haven&apos;t shipped are kept; a system is only held back when its repo changed the same files.
           </p>
           {job ? <PullProgress job={job} /> : null}
           <Button size="sm" disabled={busy(job)} onClick={() => void pull()}>

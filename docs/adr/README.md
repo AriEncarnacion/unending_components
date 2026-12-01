@@ -22,6 +22,7 @@ Why the code is the way it is. Code carries no comments (ADR 0001), so a choice 
 | [0016](0016-page-navigation.md) | Page navigation |
 | [0017](0017-review-deck-gestures-and-layout.md) | Review deck gestures and layout |
 | [0018](0018-timeline-scrubber.md) | Timeline scrubber |
+| [0019](0019-design-systems-home-stack.md) | The design systems home stack, its hover and its card |
 | [0020](0020-stock-shadcn-is-the-only-flavor.md) | Stock shadcn is the only flavor, for now |
 | [0021](0021-a-design-system-is-a-package-of-differences.md) | A design system is a package of differences, not a fork |
 | [0022](0022-an-app-links-to-one-system-and-owns-what-it-installs.md) | An app links to one system and owns what it installs |

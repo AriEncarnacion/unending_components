@@ -13,7 +13,7 @@ Each design system is its own GitHub repo, cloned at `design-systems/<id>/` (CLA
 
 - **Ship:** build, optionally review with Claude, commit, tag `vN`, push.
 - **Roll back:** ship a new version `vN+1` whose files equal an earlier `vK`. Tags never move, so apps pinned to any version keep it.
-- **Pull:** find every repo with the `unending-design-system` topic that you or your orgs own, clone the ones missing here and fast-forward the rest. A system with changes that haven't shipped is left alone.
+- **Pull:** find every repo with the `unending-design-system` topic that you or your orgs own, clone the ones missing here and fast-forward the rest. Changes here that haven't shipped are kept: the update runs with `--autostash`, and a system is held back only when the repo changed the same files.
 
 Ship puts that topic on every system repo so Pull can find them.
 
