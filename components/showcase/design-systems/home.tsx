@@ -13,6 +13,7 @@ import {
   GlobeIcon,
   InfoIcon,
   LaptopIcon,
+  LayersIcon,
   LockIcon,
   MoonIcon,
   PencilIcon,
@@ -269,7 +270,9 @@ function Thumbnail({
 }
 
 const LOCAL = "__local"
-const orgLabel = (org: string) => (org === LOCAL ? "On this Mac only" : org)
+const ALL = "__all"
+const orgLabel = (org: string) =>
+  org === LOCAL ? "On this Mac only" : org === ALL ? "All" : org
 
 function OrgAvatar({ org, person }: { org: string; person: boolean }) {
   return (
@@ -282,6 +285,8 @@ function OrgAvatar({ org, person }: { org: string; person: boolean }) {
     >
       {org === LOCAL ? (
         <LaptopIcon className="size-3" />
+      ) : org === ALL ? (
+        <LayersIcon className="size-3" />
       ) : (
         org[0]?.toUpperCase()
       )}
@@ -433,8 +438,17 @@ function SystemsStack({
       .sort(),
     ...(groups.has(LOCAL) ? [LOCAL] : []),
   ]
-  const active = loaded ? (org && groups.has(org) ? org : options[0]) : null
-  const inOrg = active ? (groups.get(active) ?? []) : ds.systems
+  const active = loaded
+    ? org === ALL || (org && groups.has(org))
+      ? org
+      : options[0]
+    : null
+  const inOrg =
+    active === ALL
+      ? options.flatMap((option) => groups.get(option) ?? [])
+      : active
+        ? (groups.get(active) ?? [])
+        : ds.systems
   const needle = query.trim().toLowerCase()
   const items = needle
     ? inOrg.filter((s) => s.name.toLowerCase().includes(needle))
@@ -503,6 +517,14 @@ function SystemsStack({
                 value={active ?? ""}
                 onValueChange={(value) => setOrg(String(value))}
               >
+                <DropdownMenuRadioItem value={ALL} closeOnClick className="gap-2">
+                  <OrgAvatar org={ALL} person={false} />
+                  <span className="truncate">{orgLabel(ALL)}</span>
+                  <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                    {ds.systems.length}
+                  </span>
+                </DropdownMenuRadioItem>
+                <DropdownMenuSeparator />
                 {options.map((option) => (
                   <React.Fragment key={option}>
                     {option === LOCAL && options.length > 1 ? (

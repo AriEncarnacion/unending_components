@@ -13,6 +13,7 @@ The design systems home at `/` shows every local system. It was a grid of cards 
 
 - Cards sit on the window's diagonal. The focused card is in the middle, the cards ahead run up toward the top-right corner, and the cards already passed run out toward the bottom-left.
 - One organization shows at a time, picked from a menu beside the caption, with a search. Organizations come from each system's GitHub repo. Systems that have never shipped have no owner and are grouped as "On this Mac only". Until Ship's status arrives, every system shows.
+- "All", at the top of the menu, stacks every system in one stack, grouped by organization in the menu's order. The first organization is still the default.
 - The stack stops at its first and last card. With a few systems, looping only confuses.
 - There's no Import dialog. Pull clones and updates systems (ADR 0008).
 
