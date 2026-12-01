@@ -148,37 +148,29 @@ function Thumbnail({
   return (
     <div
       aria-hidden
-      className={cn("flex aspect-[4/3] gap-3 p-4", className)}
+      className={cn(
+        "flex aspect-[4/3] gap-[21px] p-[19px] text-left",
+        className
+      )}
       style={{ background: t("background"), color: t("foreground") }}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex items-start justify-between gap-2">
-          <span
-            className="mt-[calc(4px_+_(1cap_-_1lh)/2)] mb-[calc((1cap_-_1lh)/2)] min-w-0 truncate text-2xl leading-[1.2] font-semibold"
-            style={{ fontFamily: family("heading") }}
-          >
-            {title ?? "Aa"}
-          </span>
-          <div className="flex shrink-0 gap-1">
-            {STATUS.map(({ token }) => (
-              <span
-                key={token}
-                className="size-2 rounded-full"
-                style={{ background: t(token) }}
-              />
-            ))}
-          </div>
-        </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-[21px]">
+        <span
+          className="my-[calc((1cap_-_1lh)/2)] truncate text-2xl leading-[1.2] font-semibold"
+          style={{ fontFamily: family("heading") }}
+        >
+          {title ?? "Aa"}
+        </span>
         <div className="flex min-h-0 flex-1 justify-end">
           <div
-            className="mt-auto flex w-[183px] shrink-0 flex-col gap-[9px]"
+            className="mt-auto flex w-[159px] shrink-0 flex-col gap-4"
             style={{ fontFamily: family("sans") }}
           >
             <span
-              className="my-[calc((1cap_-_1lh)/2)] px-[calc((1lh_-_1cap)/2)] text-[0.7rem] leading-[1.3] [overflow-wrap:anywhere]"
+              className="my-[calc((1cap_-_1lh)/2)] px-[calc((1lh_-_1cap)/2)] text-sm leading-[1.3] [overflow-wrap:anywhere]"
               style={{ color: t("muted-foreground") }}
             >
-              The quick review
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
             </span>
             <div
               className="flex flex-wrap items-center gap-(--u) text-[0.6rem] leading-[1.2]"
@@ -252,15 +244,15 @@ function Thumbnail({
         </div>
       </div>
       <div
-        className="flex w-2.5 shrink-0 flex-col overflow-hidden"
+        className="flex w-3 shrink-0 flex-col overflow-hidden"
         style={{ borderRadius: radius }}
       >
         {scales.flatMap((scale) =>
-          [3, 6, 9].map((i) => (
+          scale.steps.map((step, i) => (
             <span
               key={`${scale.id}-${i}`}
               className="flex-1"
-              style={{ background: toCss(scale.steps[i - 1]) }}
+              style={{ background: toCss(step) }}
             />
           ))
         )}

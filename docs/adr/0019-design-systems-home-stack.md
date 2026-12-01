@@ -33,9 +33,11 @@ The design systems home at `/` shows every local system. It was a grid of cards 
 
 When a card slides out, the cards in front still cover its lower left. At 1440 × 900 that's roughly the left 28% below the top 29%. Hiding things on cards that aren't hovered is fine. The layout was tuned in the Card Lab artifact (claude.ai/artifact/Ab1awK4PCJMZG4HP3h1cgr).
 
-- The name and the status dots run along the top, which every card in the stack shows. The heading sits 4px below the card's padding, measured from its capitals.
-- The vertical palette band sits on the right edge.
-- Everything else is in a column against the band, at the bottom of the card: the subtitle, the four status colours as icon tiles, and the sample components, 9px apart. The column is 183 of the card's 320 base px. That's the narrowest the visible side gets between 1280 and 2560 px windows, so the cards in front never cover it.
+- The card has 19px padding and a 21px gap, in its 320 base px.
+- The name runs along the top, which every card in the stack shows. There are no status dots; the status colours are icon tiles in the column instead.
+- The vertical palette band, 12px wide, sits on the right edge and shows all 12 steps of the first five scales.
+- Everything else is in a column against the band, at the bottom of the card: a subtitle that wraps, the four status colours as icon tiles, and the sample components, 16px apart. The column is 159px, 64% of the space left of the band. Its left edge is at 109px, and the cards in front cover at most the left 94px between 1280 and 2560 px windows.
+- The stack draws each card inside a button, so the card sets its own text alignment.
 - Spacing inside the column comes from the font, not from fixed values. `--py` is 0.4em, `--hl` is the half-leading `(1lh - 1cap) / 2`, and `--u` is `--py + --hl`. Controls are padded `--py` by `--u`, so a label's visible space is the same on all four sides. Gaps between controls are `--u`, and the sample box's padding is `2 × --u`. Text is trimmed to its capitals and baseline with a negative `(1cap - 1lh) / 2` margin, so the space around it is the space you see.
 
 ### Motion
