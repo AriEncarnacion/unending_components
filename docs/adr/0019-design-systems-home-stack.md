@@ -30,7 +30,12 @@ The design systems home at `/` shows every local system. It was a grid of cards 
 
 ### The card shows its details on the right
 
-When a card slides out, the cards in front still cover its lower left. At 1440 × 900 that's roughly the left 28% below the top 29%. The name sits along the top, which every card in the stack shows, and the sample components and the vertical palette band sit on the right. Hiding things on cards that aren't hovered is fine.
+When a card slides out, the cards in front still cover its lower left. At 1440 × 900 that's roughly the left 28% below the top 29%. Hiding things on cards that aren't hovered is fine. The layout was tuned in the Card Lab artifact (claude.ai/artifact/Ab1awK4PCJMZG4HP3h1cgr).
+
+- The name and the status dots run along the top, which every card in the stack shows. The heading sits 4px below the card's padding, measured from its capitals.
+- The vertical palette band sits on the right edge.
+- Everything else is in a column against the band, at the bottom of the card: the subtitle, the four status colours as icon tiles, and the sample components, 9px apart. The column is 183 of the card's 320 base px. That's the narrowest the visible side gets between 1280 and 2560 px windows, so the cards in front never cover it.
+- Spacing inside the column comes from the font, not from fixed values. `--py` is 0.4em, `--hl` is the half-leading `(1lh - 1cap) / 2`, and `--u` is `--py + --hl`. Controls are padded `--py` by `--u`, so a label's visible space is the same on all four sides. Gaps between controls are `--u`, and the sample box's padding is `2 × --u`. Text is trimmed to its capitals and baseline with a negative `(1cap - 1lh) / 2` margin, so the space around it is the space you see.
 
 ### Motion
 
