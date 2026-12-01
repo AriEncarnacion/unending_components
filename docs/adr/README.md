@@ -22,3 +22,9 @@ Why the code is the way it is. Code carries no comments (ADR 0001), so a choice 
 | [0016](0016-page-navigation.md) | Page navigation |
 | [0017](0017-review-deck-gestures-and-layout.md) | Review deck gestures and layout |
 | [0018](0018-timeline-scrubber.md) | Timeline scrubber |
+| [0020](0020-stock-shadcn-is-the-only-flavor.md) | Stock shadcn is the only flavor, for now |
+| [0021](0021-a-design-system-is-a-package-of-differences.md) | A design system is a package of differences, not a fork |
+| [0022](0022-an-app-links-to-one-system-and-owns-what-it-installs.md) | An app links to one system and owns what it installs |
+| [0023](0023-each-design-system-is-its-own-github-repo.md) | Each design system is its own GitHub repo |
+| [0024](0024-a-version-is-a-tag-that-never-moves.md) | A version is a tag that never moves |
+| [0025](0025-entries-size-by-their-container.md) | Entries size by their container, not the window |
