@@ -430,11 +430,7 @@ function SystemsStack({
       .sort(),
     ...(groups.has(LOCAL) ? [LOCAL] : []),
   ]
-  const active = loaded
-    ? org === ALL || (org && groups.has(org))
-      ? org
-      : options[0]
-    : null
+  const active = loaded ? (org && groups.has(org) ? org : ALL) : null
   const inOrg =
     active === ALL
       ? options.flatMap((option) => groups.get(option) ?? [])
