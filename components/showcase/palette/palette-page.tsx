@@ -92,6 +92,7 @@ import {
 } from "@/lib/palette"
 
 import { ContrastMatrix, Curves, UsagePreview } from "./palette-charts"
+import { NearestPair } from "./compare"
 import { OffPaletteBanner, RebuildDialog } from "./link-dialogs"
 import { PresetList } from "./theme-presets"
 import {
@@ -333,9 +334,16 @@ function NearestHint({ color, scales }: { color: Oklch; scales: Scale[] }) {
   const [best] = nearestSteps(color, scales, 1)
   if (!best) return null
   return (
-    <span className="text-xs text-muted-foreground">
-      ≈ {best.scale.name} {best.i + 1} · ΔE {best.delta.toFixed(1)}
-    </span>
+    <NearestPair
+      color={color}
+      nearest={{
+        scale: best.scale.id,
+        step: best.i + 1,
+        name: `${best.scale.name} ${best.i + 1}`,
+        color: best.scale.steps[best.i],
+        distance: best.delta,
+      }}
+    />
   )
 }
 
@@ -376,7 +384,6 @@ function KeyCard({
           <span className="font-mono text-xs text-muted-foreground">
             {toHex(item.color)}
           </span>
-          <NearestHint color={item.color} scales={scales} />
         </div>
         <Button
           size="icon-xs"
@@ -387,6 +394,7 @@ function KeyCard({
           <EyeOffIcon />
         </Button>
       </div>
+      <NearestHint color={item.color} scales={scales} />
     </div>
   )
 }
@@ -457,10 +465,13 @@ function TokenCard({
           ) : null}
         </span>
         <span className="font-mono text-xs text-muted-foreground">
-          {light ? toHex(light) : "—"} · {dark ? toHex(dark) : "—"}
+          Light {light ? toHex(light) : "—"}
         </span>
-        {current ? <NearestHint color={current} scales={scales} /> : null}
+        <span className="font-mono text-xs text-muted-foreground">
+          Dark {dark ? toHex(dark) : "—"}
+        </span>
       </div>
+      {current ? <NearestHint color={current} scales={scales} /> : null}
     </div>
   )
 }
@@ -954,7 +965,7 @@ export function PalettePage() {
         <Section
           id="keys"
           title="Key colours"
-          description="The named colours the palette grows from, with your live theme tokens beside them. ≈ is the nearest step in the visible scales."
+          description="The named colours the palette grows from, with your live theme tokens beside them. Under each one, its colour sits beside the nearest step in the visible scales."
         >
           <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
             {visibleKeys.map((item) => (

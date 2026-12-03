@@ -56,6 +56,7 @@ import { colorGroups } from "@/lib/tokens"
 import { InspectorPanel, InspectorRow, InspectorSection } from "@/registry/unending/inspector-panel/inspector-panel"
 
 import { copy, OklchControl } from "./oklch-control"
+import { CompareSwatches } from "./compare"
 import { TokenLinkStatus, useTokenLink } from "./token-link"
 import { useDesignSystems } from "@/components/showcase/design-systems/provider"
 import { paletteRef, safeScaleId, scaleReferences } from "@/lib/design-systems/schema"
@@ -146,13 +147,15 @@ function NearestList({
   if (!nearest.length) return <p className="text-xs text-muted-foreground">No visible scales.</p>
   return (
     <ul className="flex flex-col gap-1">
-      {nearest.map(({ scale, i, step, delta }) => (
+      {nearest.map(({ scale, i, step }) => (
         <li key={`${scale.id}-${i}`} className="flex items-center gap-2 text-xs">
-          <span className="size-4 shrink-0 rounded-sm border" style={{ background: toCss(step) }} />
+          <span aria-hidden className="flex h-8 w-16 shrink-0 overflow-hidden rounded-sm border">
+            <span className="flex-1" style={{ background: toCss(color) }} />
+            <span className="flex-1" style={{ background: toCss(step) }} />
+          </span>
           <span className="min-w-0 flex-1 truncate">
             {scale.name} {i + 1}
           </span>
-          <span className="font-mono text-muted-foreground tabular-nums">ΔE {delta.toFixed(1)}</span>
           <Button size="xs" variant="outline" onClick={() => onPick(scale, i)}>
             {action}
           </Button>
@@ -553,12 +556,14 @@ function StepEditor({
         </div>
         <OklchControl label={`${scale.name} ${step + 1}`} value={color} onChange={setStep} />
         {changed ? (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="size-4 shrink-0 rounded-sm border" style={{ background: toCss(original) }} />
-            <span className="flex-1">
-              Was {toHex(original)} · ΔE {deltaE(color, original).toFixed(1)}
-            </span>
-            <Button size="xs" variant="ghost" onClick={() => setStep(original, "reset")}>
+          <div className="flex flex-col gap-2">
+            <CompareSwatches
+              items={[
+                { label: "Was", detail: toHex(original), color: original },
+                { label: "Now", detail: toHex(color), color },
+              ]}
+            />
+            <Button size="xs" variant="ghost" className="w-fit" onClick={() => setStep(original, "reset")}>
               <RotateCcwIcon data-icon="inline-start" />
               Restore
             </Button>

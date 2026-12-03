@@ -1,13 +1,20 @@
 "use client"
 
+import * as React from "react"
 import { Link2Icon, PlusIcon, Unlink2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { useDesignSystems } from "@/components/showcase/design-systems/provider"
 import { useTokens } from "@/components/showcase/token-overrides"
 import {
   addScale,
-  colorName,
   detach,
   isTranslucent,
   moveStep,
@@ -22,6 +29,8 @@ import {
 } from "@/lib/design-systems/links"
 import { parsePaletteRef, parseTokenRef } from "@/lib/design-systems/schema"
 import { parseColor, toCss, type Oklch } from "@/lib/palette"
+
+import { AddScaleView, CompareSwatches } from "./compare"
 
 const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? "" : "s"}`
@@ -45,6 +54,7 @@ export function useTokenLink(scheme: Scheme, token: string) {
           scale: scale.id,
           step: ref.step,
           name: `${scale.name} ${ref.step}`,
+          color: scale.steps[ref.step - 1] as Oklch | undefined,
           others: slotsLinkedTo(
             working.system,
             ref.scale,
@@ -133,11 +143,11 @@ export function useTokenLink(scheme: Scheme, token: string) {
           `Changed ${nearest.name} to ${slotName(slot)}`
         )
     },
-    addScale: () => {
+    addScale: (name: string) => {
       if (offPalette)
         change(
-          (system) => addScale(system, [slot], offPalette.color),
-          `Added a ${colorName(offPalette.color)} scale for ${slotName(slot)}`
+          (system) => addScale(system, [slot], offPalette.color, name),
+          `Added a ${name} scale for ${slotName(slot)}`
         )
     },
   }
@@ -147,7 +157,7 @@ function Swatch({ color }: { color: Oklch | string }) {
   return (
     <span
       aria-hidden
-      className="size-4 shrink-0 rounded-sm border"
+      className="size-10 shrink-0 rounded-md border"
       style={{ background: typeof color === "string" ? color : toCss(color) }}
     />
   )
@@ -158,12 +168,17 @@ export function TokenLinkStatus({
 }: {
   link: ReturnType<typeof useTokenLink>
 }) {
+  const ds = useDesignSystems()
+  const [adding, setAdding] = React.useState(false)
   if (link.linked)
     return (
-      <div className="flex flex-col gap-2 rounded-md border p-3">
-        <div className="flex items-center gap-2">
-          <Link2Icon className="size-4 shrink-0 text-muted-foreground" />
-          <span className="font-medium">Linked to {link.linked.name}</span>
+      <div className="flex flex-col gap-3 rounded-md border p-3">
+        <div className="flex items-center gap-3">
+          {link.linked.color ? <Swatch color={link.linked.color} /> : null}
+          <div className="flex min-w-0 flex-col">
+            <span className="font-medium">Linked</span>
+            <span className="text-muted-foreground">{link.linked.name}</span>
+          </div>
         </div>
         <p className="text-muted-foreground">
           {link.linked.others.length
@@ -195,44 +210,67 @@ export function TokenLinkStatus({
     )
 
   if (!link.offPalette) return null
-  const { nearest } = link.offPalette
+  const { nearest, color } = link.offPalette
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-warning/40 bg-warning/5 p-3">
+    <div className="flex flex-col gap-3 rounded-md border border-warning/40 bg-warning/5 p-3">
       <span className="font-medium">Not in the palette</span>
       {nearest ? (
-        <>
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Swatch color={nearest.color} />
-            <span>Nearest is {nearest.name}</span>
-          </div>
-          <p className="text-muted-foreground">
-            ΔE {nearest.distance.toFixed(1)}
-          </p>
-        </>
+        <CompareSwatches
+          items={[
+            { label: "Current", color },
+            { label: "Nearest", detail: nearest.name, color: nearest.color },
+          ]}
+        />
       ) : null}
       <div className="flex flex-wrap gap-1.5">
         {nearest ? (
           <Button size="sm" variant="outline" onClick={link.snap}>
             <Link2Icon data-icon="inline-start" />
-            Use {nearest.name}
+            Use nearest
           </Button>
         ) : null}
         {nearest ? (
           <Button size="sm" variant="outline" onClick={link.moveStep}>
-            Change {nearest.name}
+            Make nearest match
           </Button>
         ) : null}
-        <Button size="sm" variant="outline" onClick={link.addScale}>
+        <Button size="sm" variant="outline" onClick={() => setAdding(true)}>
           <PlusIcon data-icon="inline-start" />
           Add to palette
         </Button>
       </div>
       {nearest && link.nearestShared.length ? (
         <p className="text-muted-foreground">
-          Changing {nearest.name} also changes{" "}
+          Making the nearest step match also changes{" "}
           {plural(link.nearestShared.length, "token")} linked to it.
         </p>
       ) : null}
+      <Dialog open={adding} onOpenChange={setAdding}>
+        <DialogContent className="sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Add to the palette</DialogTitle>
+            <DialogDescription>
+              A new scale of twelve steps built around this colour, shown beside
+              the scale it&apos;s nearest to.
+            </DialogDescription>
+          </DialogHeader>
+          {ds.active ? (
+            <div className="-mx-6 max-h-[65vh] overflow-y-auto px-6 py-1">
+              <AddScaleView
+                color={color}
+                palette={ds.active.system.palette}
+                nearest={nearest}
+                tokens={[slotName(link.slot)]}
+                onBack={() => setAdding(false)}
+                onSave={(name) => {
+                  link.addScale(name)
+                  setAdding(false)
+                }}
+              />
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

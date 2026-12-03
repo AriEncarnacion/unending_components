@@ -276,19 +276,28 @@ const curvesFor = (palette: Palette) => {
   return chromatic.length ? referenceCurves(chromatic) : defaultCurves
 }
 
+export function newScale(
+  palette: Palette,
+  color: Oklch,
+  name = colorName(color)
+): Scale {
+  const asked = name.trim()
+  const finalName = uniqueName(
+    namePattern.test(asked) ? asked : colorName(color),
+    new Set(palette.scales.map((scale) => scale.name.toLowerCase()))
+  )
+  const id = uniqueScaleId(finalName, new Set(palette.scales.map((s) => s.id)))
+  return scaleFromKey(id, finalName, color, curvesFor(palette))
+}
+
 export function addScale(
   system: SystemFile,
   slots: TokenSlot[],
   color: Oklch,
   name = colorName(color)
 ): SystemFile {
-  const ids = new Set(system.palette.scales.map((scale) => scale.id))
-  const finalName = uniqueName(
-    name,
-    new Set(system.palette.scales.map((scale) => scale.name.toLowerCase()))
-  )
-  const id = uniqueScaleId(finalName, ids)
-  const scale = scaleFromKey(id, finalName, color, curvesFor(system.palette))
+  const scale = newScale(system.palette, color, name)
+  const { id, name: finalName } = scale
   const keyIds = new Set(system.palette.keys.map((key) => key.id))
   let keyId = id
   for (let n = 2; keyIds.has(keyId); n++) keyId = `${id}-${n}`

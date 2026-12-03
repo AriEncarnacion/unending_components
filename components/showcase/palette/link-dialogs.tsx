@@ -25,8 +25,7 @@ import {
 } from "@/components/ui/select"
 import { useDesignSystems } from "@/components/showcase/design-systems/provider"
 import {
-  colorName,
-  defaultAction,
+  addScale,
   finalizeProposals,
   fixAll,
   groupNear,
@@ -37,21 +36,18 @@ import {
   slotKey,
   slotName,
   unplaced,
-  type FixAction,
   type OffPalette,
   type Proposal,
 } from "@/lib/design-systems/links"
-import { namePattern } from "@/lib/design-systems/schema"
 import { toCss, type Oklch, type Scale } from "@/lib/palette"
+
+import { AddScaleView, CompareSwatches } from "./compare"
 import { baseTokens } from "@/lib/tokens"
 
 const SHOWN_MEMBERS = 6
 
 const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? "" : "s"}`
-
-const safeName = (name: string, color: Oklch) =>
-  namePattern.test(name.trim()) ? name.trim() : colorName(color)
 
 function Swatch({ color }: { color: Oklch }) {
   return (
@@ -95,173 +91,197 @@ export function OffPaletteBanner() {
     () => (system ? offPalette(system) : []),
     [system]
   )
-  if (!items.length) return null
+  const [open, setOpen] = React.useState(false)
+  if (!items.length && !open) return null
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-warning/40 bg-warning/5 p-4">
       <div className="flex min-w-0 flex-col gap-1">
         <p className="font-medium">
-          {plural(items.length, "token")} not in the palette
+          {items.length
+            ? `${plural(items.length, "token")} not in the palette`
+            : "Every token is in the palette"}
         </p>
         <p className="text-sm text-muted-foreground">
           Set by hand, so editing a step doesn&apos;t change them.
         </p>
       </div>
-      <FixAllDialog items={items} disabled={readOnly} />
+      <LinkTokensDialog
+        items={items}
+        open={open}
+        onOpenChange={setOpen}
+        disabled={readOnly}
+      />
     </div>
   )
 }
 
-function FixAllDialog({
+function LinkTokensDialog({
   items,
+  open,
+  onOpenChange,
   disabled,
 }: {
   items: OffPalette[]
+  open: boolean
+  onOpenChange: (open: boolean) => void
   disabled: boolean
 }) {
   const ds = useDesignSystems()
-  const [open, setOpen] = React.useState(false)
-  const cancel = React.useRef<HTMLButtonElement>(null)
-  const [choices, setChoices] = React.useState<Record<string, FixAction>>({})
+  const done = React.useRef<HTMLButtonElement>(null)
+  const [adding, setAdding] = React.useState<string | null>(null)
   const groups = React.useMemo(() => groupNear(items), [items])
   const keyOf = (group: OffPalette[]) => slotKey(group[0].slot)
-  const actionFor = (group: OffPalette[]) =>
-    choices[keyOf(group)] ?? defaultAction(group)
-  const choose = (group: OffPalette[], action: FixAction) =>
-    setChoices((current) => ({ ...current, [keyOf(group)]: action }))
+  const tokensOf = (group: OffPalette[]) =>
+    group.map((member) => slotName(member.slot))
+  const group = adding
+    ? groups.find((candidate) => keyOf(candidate) === adding)
+    : undefined
 
-  const apply = () => {
-    const plan = groups.map((members) => {
-      const action = actionFor(members)
-      return {
-        members,
-        action:
-          action.kind === "add"
-            ? {
-                kind: "add" as const,
-                name: safeName(action.name, members[0].color),
-              }
-            : action,
+  const linkNearest = (members: OffPalette[]) => {
+    const nearest = members[0].nearest
+    if (!nearest) return
+    ds.update(
+      (w) => ({
+        ...w,
+        system: fixAll(w.system, [{ members, action: { kind: "snap" } }]),
+      }),
+      {
+        title:
+          members.length === 1
+            ? `Linked ${slotName(members[0].slot)} to ${nearest.name}`
+            : `Linked ${plural(members.length, "token")} to ${nearest.name}`,
       }
-    })
-    ds.update((w) => ({ ...w, system: fixAll(w.system, plan) }), {
-      title: `Fixed ${plural(items.length, "off-palette token")}`,
-    })
-    setOpen(false)
-    toast(`Linked ${plural(items.length, "token")} to the palette`, {
-      action: { label: "Undo", onClick: ds.undo },
-    })
+    )
+  }
+
+  const add = (members: OffPalette[], name: string) => {
+    ds.update(
+      (w) => ({
+        ...w,
+        system: addScale(
+          w.system,
+          members.map((member) => member.slot),
+          members[0].color,
+          name
+        ),
+      }),
+      { title: `Added a ${name} scale` }
+    )
+    setAdding(null)
   }
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (next) setChoices({})
-        setOpen(next)
+        if (next) setAdding(null)
+        onOpenChange(next)
       }}
     >
-      <DialogTrigger render={<Button size="sm" disabled={disabled} />}>
+      <DialogTrigger
+        render={<Button size="sm" disabled={disabled || !items.length} />}
+      >
         <WandSparklesIcon data-icon="inline-start" />
-        Fix all…
+        Link tokens…
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl" initialFocus={cancel}>
-        <DialogHeader>
-          <DialogTitle>Link tokens to the palette</DialogTitle>
-          <DialogDescription>
-            Close colours are grouped. Use a step when one is close, or add a
-            scale built around the colour. Translucent colours aren&apos;t
-            listed. This is one step you can undo.
-          </DialogDescription>
-        </DialogHeader>
-        <ol className="-mx-6 flex max-h-[55vh] flex-col gap-3 overflow-y-auto px-6 py-1">
-          {groups.map((group) => {
-            const action = actionFor(group)
-            const nearest = group[0].nearest
-            const id = keyOf(group)
-            return (
-              <li
-                key={id}
-                className="flex flex-col gap-3 rounded-lg border p-3"
-              >
-                <div className="flex items-start gap-3">
-                  <Swatch color={group[0].color} />
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <span className="font-medium">
-                      {group.length === 1
-                        ? slotName(group[0].slot)
-                        : plural(group.length, "token")}
-                    </span>
-                    {group.length > 1 ? (
-                      <Members
-                        names={group.map((member) => slotName(member.slot))}
-                      />
-                    ) : null}
-                    {nearest ? (
-                      <span className="text-muted-foreground">
-                        Nearest is {nearest.name}
-                      </span>
-                    ) : null}
-                    {nearest ? (
-                      <span className="text-muted-foreground">
-                        ΔE {nearest.distance.toFixed(1)}
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Select
-                    value={action.kind}
-                    onValueChange={(value) =>
-                      choose(
-                        group,
-                        value === "add"
-                          ? { kind: "add", name: colorName(group[0].color) }
-                          : { kind: "snap" }
-                      )
-                    }
-                  >
-                    <SelectTrigger
-                      size="sm"
-                      aria-label={`Fix for ${slotName(group[0].slot)}`}
-                      className="w-52"
+      <DialogContent className="sm:max-w-2xl" initialFocus={done}>
+        {group && ds.active ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>Add to the palette</DialogTitle>
+              <DialogDescription>
+                A new scale of twelve steps built around this colour, shown
+                beside the scale it&apos;s nearest to.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="-mx-6 max-h-[65vh] overflow-y-auto px-6 py-1">
+              <AddScaleView
+                color={group[0].color}
+                palette={ds.active.system.palette}
+                nearest={group[0].nearest}
+                tokens={tokensOf(group)}
+                onBack={() => setAdding(null)}
+                onSave={(name) => add(group, name)}
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>Link tokens to the palette</DialogTitle>
+              <DialogDescription>
+                Each colour beside its nearest step. Use the step, or add a new
+                scale built around the colour. Close colours are grouped, and
+                translucent ones aren&apos;t listed. Each choice is a step you
+                can undo.
+              </DialogDescription>
+            </DialogHeader>
+            {groups.length ? (
+              <ol className="-mx-6 flex max-h-[60vh] flex-col gap-3 overflow-y-auto px-6 py-1">
+                {groups.map((members) => {
+                  const nearest = members[0].nearest
+                  return (
+                    <li
+                      key={keyOf(members)}
+                      className="flex flex-col gap-4 rounded-lg border p-4"
                     >
-                      <SelectValue>
-                        {(value: string) =>
-                          value === "add"
-                            ? "Add a scale"
-                            : "Use the nearest step"
-                        }
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="snap" disabled={!nearest}>
-                        Use the nearest step
-                      </SelectItem>
-                      <SelectItem value="add">Add a scale</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {action.kind === "add" ? (
-                    <Input
-                      aria-label="New scale name"
-                      className="h-8 w-44"
-                      maxLength={40}
-                      value={action.name}
-                      onChange={(event) =>
-                        choose(group, { kind: "add", name: event.target.value })
-                      }
-                    />
-                  ) : null}
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-        <DialogFooter>
-          <DialogClose ref={cancel} render={<Button variant="outline" />}>
-            Cancel
-          </DialogClose>
-          <Button onClick={apply}>Fix {plural(items.length, "token")}</Button>
-        </DialogFooter>
+                      <div className="flex flex-wrap gap-6">
+                        <div className="flex min-w-0 flex-1 flex-col gap-3">
+                          <span className="font-mono text-sm break-all">
+                            {members[0].value}
+                          </span>
+                          <div className="flex flex-col gap-1">
+                            <span className="text-sm text-muted-foreground">
+                              Used for
+                            </span>
+                            <Members names={tokensOf(members)} />
+                          </div>
+                        </div>
+                        {nearest ? (
+                          <CompareSwatches
+                            className="w-60 shrink-0"
+                            items={[
+                              { label: "Current", color: members[0].color },
+                              {
+                                label: "Nearest",
+                                detail: nearest.name,
+                                color: nearest.color,
+                              },
+                            ]}
+                          />
+                        ) : null}
+                      </div>
+                      <div className="flex flex-wrap justify-end gap-2">
+                        <Button
+                          variant="outline"
+                          onClick={() => setAdding(keyOf(members))}
+                        >
+                          Add to palette
+                        </Button>
+                        <Button
+                          variant="outline"
+                          disabled={!nearest}
+                          onClick={() => linkNearest(members)}
+                        >
+                          Use nearest
+                        </Button>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ol>
+            ) : (
+              <p className="text-muted-foreground">
+                Every token is in the palette.
+              </p>
+            )}
+            <DialogFooter>
+              <DialogClose ref={done} render={<Button />}>
+                Done
+              </DialogClose>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   )
