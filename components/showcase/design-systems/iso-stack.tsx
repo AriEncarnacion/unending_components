@@ -8,7 +8,7 @@ const TUNE = {
   rotation: -4,
   tilt: -11,
   gap: 0.23,
-  passedGap: 1.5,
+  passedGap: 1.65,
   offsetX: -0.1,
   offsetY: -0.12,
   cardShare: 0.2825,
