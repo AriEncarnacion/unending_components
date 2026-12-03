@@ -398,6 +398,33 @@ function Caption({
   )
 }
 
+const NEW_CARD = { id: "new", name: "New design system" } as const
+type Card = SystemSummary | typeof NEW_CARD
+
+function NewCard() {
+  return (
+    <span className="grid size-full place-items-center rounded-xl border-2 border-dashed border-foreground/25 bg-background/40 text-foreground/50 backdrop-blur-[2px]">
+      <PlusIcon aria-hidden strokeWidth={1.25} className="size-24" />
+    </span>
+  )
+}
+
+function NewCaption({ onDialog }: { onDialog: (dialog: Dialog) => void }) {
+  return (
+    <div className="flex animate-in flex-col items-start gap-2.5 duration-200 fade-in-0 slide-in-from-bottom-2">
+      <h1 className="mb-1.5 text-[clamp(40px,4.52vw,96px)] leading-[1.05] font-medium tracking-tight text-balance">
+        {NEW_CARD.name}
+      </h1>
+      <div className="mt-3 flex items-center gap-1.5">
+        <Button size="sm" onClick={() => onDialog({ kind: "new" })}>
+          <PlusIcon data-icon="inline-start" />
+          Create
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 function SystemsStack({
   fonts,
   onOpen,
@@ -438,9 +465,9 @@ function SystemsStack({
         ? (groups.get(active) ?? [])
         : ds.systems
   const needle = query.trim().toLowerCase()
-  const items = needle
+  const items: Card[] = needle
     ? inOrg.filter((s) => s.name.toLowerCase().includes(needle))
-    : inOrg
+    : [NEW_CARD, ...inOrg]
   const shown = items[caption] ?? items[0]
 
   return (
@@ -450,10 +477,11 @@ function SystemsStack({
         items={items}
         itemKey={(s) => s.id}
         itemLabel={(s) => s.name}
-        onOpen={(s) => onOpen(s.id)}
+        onOpen={(s) => (s === NEW_CARD ? onDialog({ kind: "new" }) : onOpen(s.id))}
         onFocusChange={setFocus}
         onCaptionChange={setCaption}
         renderCard={(s) => {
+          if (s === NEW_CARD) return <NewCard />
           const copy = ds.workingFor(s.id)
           return copy ? (
             <span className="block size-full overflow-hidden rounded-xl border bg-card shadow-lg">
@@ -547,7 +575,9 @@ function SystemsStack({
             </InputGroupAddon>
           </InputGroup>
         </div>
-        {shown ? (
+        {shown === NEW_CARD ? (
+          <NewCaption onDialog={onDialog} />
+        ) : shown ? (
           <Caption
             key={shown.id}
             id={shown.id}
