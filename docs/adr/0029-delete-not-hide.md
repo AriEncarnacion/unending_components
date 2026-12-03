@@ -11,7 +11,7 @@ Scales and key colours could be hidden. Hiding was meant to unclutter the palett
 
 - Hiding is gone. A scale or key colour is either in the palette or deleted. The `hidden` field is no longer part of `Scale` or `KeyColor`. A `hidden` left in an existing `system.json` is ignored, so a scale that was hidden shows again until it's deleted.
 - Each row on the palette page shows a delete button, then the name, then the swatches. Clicking the name turns it into a text field: Enter or clicking away saves, and Escape cancels.
-- Delete always asks first. The confirmation shows the scale's twelve steps. For every token linked to the scale, it shows the token's colour now beside its colour after the delete (ADR 0028). Cancel is focused, and Delete is the destructive button.
+- Delete always asks first. The confirmation shows the scale's twelve steps, then lists the system tokens that will become standalone colours, each with its colour. Entry tokens that move to another step are listed separately, with their colour before beside after (ADR 0028). A tooltip says colours can be relinked on the palette page. Cancel is focused, and Delete is the destructive button.
 - What deleting a scale does to the tokens linked to it (`deleteScale` in `lib/design-systems/links.ts`):
   - A system token keeps its colour as a raw value and is unlinked. It then shows in the Link tokens banner, where it can be linked again.
   - An entry token can't hold a raw colour (ADR 0027), so it moves to the nearest step left in the palette. If no scale is left, the entry's override is removed.

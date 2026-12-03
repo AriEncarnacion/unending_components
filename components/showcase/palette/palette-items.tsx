@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowRightIcon, Trash2Icon } from "lucide-react"
+import { ArrowRightIcon, InfoIcon, Trash2Icon } from "lucide-react"
 import { cn } from "cn"
 
 import {
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useDesignSystems } from "@/components/showcase/design-systems/provider"
 import {
   deleteScale,
@@ -109,26 +110,38 @@ function Chip({ color, className }: { color: Oklch; className?: string }) {
   )
 }
 
-function RelinkRow({ relink }: { relink: Relink }) {
-  const after = relink.slot.entry ? relink.to?.color : relink.before
+function TokenRow({ relink }: { relink: Relink }) {
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2">
-      <div className="flex min-w-0 flex-col">
-        <span className="truncate font-mono text-xs">{slotName(relink.slot)}</span>
-        <span className="text-xs text-muted-foreground">
-          {relink.slot.entry
-            ? relink.to
-              ? `Moves to ${relink.to.name}`
-              : "Falls back to the system colour"
-            : "Keeps its colour, unlinked"}
+    <li className="flex items-center justify-between gap-3 py-2">
+      <span className="min-w-0 truncate font-mono text-xs">{slotName(relink.slot)}</span>
+      {relink.slot.entry ? (
+        <span className="flex items-center gap-1.5">
+          <Chip color={relink.before} />
+          <ArrowRightIcon aria-hidden className="size-3.5 text-muted-foreground" />
+          {relink.to ? (
+            <Chip color={relink.to.color} />
+          ) : (
+            <span className="size-6 rounded-sm border border-dashed" />
+          )}
         </span>
-      </div>
-      <div className="flex items-center gap-1.5">
+      ) : (
         <Chip color={relink.before} />
-        <ArrowRightIcon aria-hidden className="size-3.5 text-muted-foreground" />
-        {after ? <Chip color={after} /> : <span className="size-6 rounded-sm border border-dashed" />}
-      </div>
+      )}
     </li>
+  )
+}
+
+function TokenList({ heading, relinks }: { heading: string; relinks: Relink[] }) {
+  if (!relinks.length) return null
+  return (
+    <section className="flex flex-col gap-1">
+      <p className="text-sm">{heading}</p>
+      <ul className="flex flex-col divide-y">
+        {relinks.map((relink) => (
+          <TokenRow key={slotName(relink.slot)} relink={relink} />
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -137,6 +150,7 @@ function ConfirmDelete({
   onOpenChange,
   title,
   description,
+  hint,
   onDelete,
   wide,
   children,
@@ -144,7 +158,8 @@ function ConfirmDelete({
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
-  description: string
+  description?: string
+  hint?: string
   onDelete: () => void
   wide?: boolean
   children: React.ReactNode
@@ -155,10 +170,20 @@ function ConfirmDelete({
       <AlertDialogContent initialFocus={cancel} className={cn(wide && "sm:max-w-lg")}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
         </AlertDialogHeader>
         {children}
         <AlertDialogFooter>
+          {hint ? (
+            <Tooltip>
+              <TooltipTrigger
+                render={<Button variant="ghost" size="icon-sm" aria-label={hint} className="sm:mr-auto" />}
+              >
+                <InfoIcon />
+              </TooltipTrigger>
+              <TooltipContent>{hint}</TooltipContent>
+            </Tooltip>
+          ) : null}
           <AlertDialogCancel ref={cancel}>Cancel</AlertDialogCancel>
           <Button
             variant="destructive"
@@ -199,10 +224,10 @@ export function DeleteScaleDialog({
       onOpenChange={onOpenChange}
       wide={relinks.length > 0}
       title={`Delete ${current.name}?`}
-      description={
+      hint={
         relinks.length
-          ? `Its 12 steps leave the palette. ${relinks.length === 1 ? "One token links" : `${relinks.length} tokens link`} to it; each is shown before and after.`
-          : "Its 12 steps leave the palette. No token links to it."
+          ? "Colours can be relinked to the palette in the palette page."
+          : undefined
       }
       onDelete={() => {
         ds.update((working) => deleteScale(working, current.id), {
@@ -217,11 +242,16 @@ export function DeleteScaleDialog({
         ))}
       </div>
       {relinks.length ? (
-        <ul className="-mx-4 flex max-h-72 flex-col divide-y overflow-y-auto px-4">
-          {relinks.map((relink) => (
-            <RelinkRow key={slotName(relink.slot)} relink={relink} />
-          ))}
-        </ul>
+        <div className="-mx-4 flex max-h-72 flex-col gap-4 overflow-y-auto px-4">
+          <TokenList
+            heading="The following colours will be converted to standalone colours."
+            relinks={relinks.filter((relink) => !relink.slot.entry)}
+          />
+          <TokenList
+            heading="The following component colours will move to the nearest step left in the palette."
+            relinks={relinks.filter((relink) => relink.slot.entry)}
+          />
+        </div>
       ) : null}
     </ConfirmDelete>
   )
