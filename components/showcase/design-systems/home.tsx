@@ -58,12 +58,12 @@ import { baseTokens } from "@/lib/tokens"
 import { UnendingMark } from "@/components/showcase/unending-mark"
 
 import { IsoStack, type IsoStackHandle } from "./iso-stack"
+import { NewSystemDialog } from "./new-system-dialog"
 import { useDesignSystems, type SystemSummary } from "./provider"
 import { PullButton, ShipProvider, useShip } from "./ship"
 import {
   DeleteDialog,
   MigrationDialog,
-  NewSystemDialog,
   RenameDialog,
   UnsavedDot,
 } from "./switcher"

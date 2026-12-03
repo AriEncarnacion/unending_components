@@ -45,58 +45,6 @@ export function UnsavedDot({ className }: { className?: string }) {
   return <span aria-label="Unsaved changes" className={cn("size-1.5 shrink-0 rounded-full bg-primary", className)} />
 }
 
-export function NewSystemDialog({
-  open,
-  onOpenChange,
-  from,
-  onCreated,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  from?: { id: string; name: string }
-  onCreated: (id: string) => void
-}) {
-  const ds = useDesignSystems()
-  const [name, setName] = React.useState(() => ds.uniqueName(from ? `${from.name} copy` : "New design system"))
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault()
-    const trimmed = name.trim()
-    if (!trimmed) return
-    const id = ds.create(ds.uniqueName(trimmed), from ? { kind: "duplicate", from: from.id } : { kind: "stock" })
-    onOpenChange(false)
-    onCreated(id)
-  }
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          <DialogHeader>
-            <DialogTitle>{from ? `Duplicate ${from.name}` : "New design system"}</DialogTitle>
-            <DialogDescription>
-              {from
-                ? "Copies its palette, tokens and every entry tuning."
-                : "Starts on the shadcn base with the starting palette to work from."}{" "}
-              It&apos;s a draft until you save it.
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor="new-system-name">Name</FieldLabel>
-            <Input id="new-system-name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-          </Field>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={!name.trim()}>
-              {from ? "Duplicate" : "Create"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
 export function RenameDialog({
   open,
   onOpenChange,
