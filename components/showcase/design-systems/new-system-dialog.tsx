@@ -39,47 +39,56 @@ const STOCK = "stock"
 const DUPLICATE = "duplicate"
 const DEFAULT_NAME = "New design system"
 const RESIZE_MS = 300
-const SAME_SIZE_MS = 50
+const FADE_MS = 200
 
-function useResizeThenReveal() {
+type View = { start: string; source: string }
+
+function useSwapAfterResize(initial: View) {
+  const [view, setView] = React.useState(initial)
+  const [ghost, setGhost] = React.useState<{ key: number; view: View } | null>(
+    null
+  )
+  const [fading, setFading] = React.useState(false)
+  const [frame, setFrame] = React.useState<HTMLDivElement | null>(null)
   const [content, setContent] = React.useState<HTMLDivElement | null>(null)
   const [height, setHeight] = React.useState<number>()
-  const [revealed, setRevealed] = React.useState(true)
-  const pending = React.useRef(false)
-  const timer = React.useRef(0)
-
-  const revealAfter = React.useCallback((ms: number) => {
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => {
-      pending.current = false
-      setRevealed(true)
-    }, ms)
-  }, [])
+  const ghosts = React.useRef(0)
 
   React.useEffect(() => {
-    const el = content
-    if (!el) return
-    const observer = new ResizeObserver(() => {
-      setHeight(el.offsetHeight)
-      if (pending.current) revealAfter(RESIZE_MS)
-    })
-    observer.observe(el)
-    return () => {
-      observer.disconnect()
-      window.clearTimeout(timer.current)
-    }
-  }, [content, revealAfter])
+    if (!content) return
+    const observer = new ResizeObserver(() => setHeight(content.offsetHeight))
+    observer.observe(content)
+    return () => observer.disconnect()
+  }, [content])
 
-  const swap = (change: () => void) => {
+  const ghostKey = ghost?.key
+  React.useLayoutEffect(() => {
+    if (ghostKey === undefined || !frame || !content) return
+    const wait = frame.offsetHeight === content.offsetHeight ? 0 : RESIZE_MS
+    const fade = window.setTimeout(() => setFading(true), wait)
+    const settle = window.setTimeout(() => {
+      setGhost(null)
+      setFading(false)
+    }, wait + FADE_MS)
+    return () => {
+      window.clearTimeout(fade)
+      window.clearTimeout(settle)
+    }
+  }, [ghostKey, frame, content])
+
+  const select = (next: View) => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-      return change()
-    pending.current = true
-    setRevealed(false)
-    change()
-    revealAfter(SAME_SIZE_MS)
+      return setView(next)
+    ghosts.current += 1
+    setGhost({
+      key: ghosts.current,
+      view: ghost && !fading ? ghost.view : view,
+    })
+    setFading(false)
+    setView(next)
   }
 
-  return { setContent, height, revealed, swap }
+  return { view, ghost, fading, select, setFrame, setContent, height }
 }
 
 type Colors = Record<string, string>
@@ -164,33 +173,19 @@ function ScaleStrips({ scales }: { scales: Scale[] }) {
   )
 }
 
-export function NewSystemDialog({
-  open,
-  onOpenChange,
-  from,
-  onCreated,
+function PreviewPanel({
+  view,
+  onSelect,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  from?: { id: string; name: string }
-  onCreated: (id: string) => void
+  view: View
+  onSelect?: (view: View) => void
 }) {
   const ds = useDesignSystems()
-  const [start, setStart] = React.useState(from ? DUPLICATE : STOCK)
-  const [source, setSource] = React.useState(
-    from?.id ?? ds.systems[0]?.id ?? ""
-  )
-  const sourceName = ds.systems.find((s) => s.id === source)?.name ?? ""
-  const suggested =
-    start === DUPLICATE && sourceName ? `${sourceName} copy` : DEFAULT_NAME
-  const [typed, setTyped] = React.useState<string | null>(null)
-  const name = typed ?? ds.uniqueName(suggested)
-  const preset = presets.find((p) => p.id === start)
-  const { setContent, height, revealed, swap } = useResizeThenReveal()
+  const preset = presets.find((p) => p.id === view.start)
 
   const preview = React.useMemo(() => {
-    if (start === DUPLICATE) {
-      const system = ds.workingFor(source)?.system ?? null
+    if (view.start === DUPLICATE) {
+      const system = ds.workingFor(view.source)?.system ?? null
       return {
         colors: effectiveTokens(baseTokens, system, "css"),
         scales: system?.palette.scales.filter((s) => !s.semantic) ?? [],
@@ -204,7 +199,74 @@ export function NewSystemDialog({
         ? preset.scales.map(presetScale)
         : blank.palette.scales.filter((s) => s.id === "neutral"),
     }
-  }, [start, source, preset, ds])
+  }, [view, preset, ds])
+
+  return (
+    <div className="flex flex-col gap-6">
+      {view.start === DUPLICATE ? (
+        <Select
+          value={view.source}
+          onValueChange={(next) =>
+            next && onSelect?.({ start: DUPLICATE, source: next })
+          }
+        >
+          <SelectTrigger
+            aria-label="System to duplicate"
+            className="w-full min-w-0"
+          >
+            <SelectValue>
+              {(value: string) =>
+                ds.systems.find((s) => s.id === value)?.name ?? value
+              }
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            {ds.systems.map((system) => (
+              <SelectItem key={system.id} value={system.id}>
+                {system.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : null}
+      <div className="flex gap-4">
+        <Preview colors={preview.colors.light} label="Light" />
+        <Preview colors={preview.colors.dark} label="Dark" />
+      </div>
+      {preview.scales.length ? (
+        <div className="flex flex-col gap-3">
+          <span className="text-sm font-medium">Scales</span>
+          <ScaleStrips scales={preview.scales} />
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+export function NewSystemDialog({
+  open,
+  onOpenChange,
+  from,
+  onCreated,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  from?: { id: string; name: string }
+  onCreated: (id: string) => void
+}) {
+  const ds = useDesignSystems()
+  const { view, ghost, fading, select, setFrame, setContent, height } =
+    useSwapAfterResize({
+      start: from ? DUPLICATE : STOCK,
+      source: from?.id ?? ds.systems[0]?.id ?? "",
+    })
+  const { start, source } = view
+  const sourceName = ds.systems.find((s) => s.id === source)?.name ?? ""
+  const suggested =
+    start === DUPLICATE && sourceName ? `${sourceName} copy` : DEFAULT_NAME
+  const [typed, setTyped] = React.useState<string | null>(null)
+  const name = typed ?? ds.uniqueName(suggested)
+  const preset = presets.find((p) => p.id === start)
 
   const options = [
     { value: STOCK, label: "shadcn default" },
@@ -248,7 +310,8 @@ export function NewSystemDialog({
             />
           </Field>
           <div
-            style={{ height: height }}
+            ref={setFrame}
+            style={{ height }}
             className="overflow-clip transition-[height] duration-300 ease-out [overflow-clip-margin:0.25rem] motion-reduce:transition-none"
           >
             <div
@@ -259,7 +322,9 @@ export function NewSystemDialog({
                 <FieldLegend variant="label">Start from</FieldLegend>
                 <RadioGroup
                   value={start}
-                  onValueChange={(next) => swap(() => setStart(String(next)))}
+                  onValueChange={(next) =>
+                    select({ start: String(next), source })
+                  }
                   className="gap-3"
                 >
                   {options.map((option) => (
@@ -281,46 +346,28 @@ export function NewSystemDialog({
                   ))}
                 </RadioGroup>
               </FieldSet>
-              <div
-                className={cn(
-                  "flex min-w-0 flex-col gap-6 transition-opacity ease-out motion-reduce:transition-none sm:col-span-2",
-                  revealed ? "opacity-100 duration-200" : "opacity-0 duration-0"
-                )}
-              >
-                {start === DUPLICATE ? (
-                  <Select
-                    value={source}
-                    onValueChange={(next) =>
-                      next && swap(() => setSource(next))
-                    }
-                  >
-                    <SelectTrigger
-                      aria-label="System to duplicate"
-                      className="w-full min-w-0"
-                    >
-                      <SelectValue>
-                        {(value: string) =>
-                          ds.systems.find((s) => s.id === value)?.name ?? value
-                        }
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ds.systems.map((system) => (
-                        <SelectItem key={system.id} value={system.id}>
-                          {system.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : null}
-                <div className="flex gap-4">
-                  <Preview colors={preview.colors.light} label="Light" />
-                  <Preview colors={preview.colors.dark} label="Dark" />
+              <div className="relative min-w-0 sm:col-span-2">
+                <div
+                  className={cn(
+                    "transition-opacity ease-out motion-reduce:transition-none",
+                    ghost && !fading
+                      ? "opacity-0 duration-0"
+                      : "opacity-100 duration-200"
+                  )}
+                >
+                  <PreviewPanel view={view} onSelect={select} />
                 </div>
-                {preview.scales.length ? (
-                  <div className="flex flex-col gap-3">
-                    <span className="text-sm font-medium">Scales</span>
-                    <ScaleStrips scales={preview.scales} />
+                {ghost ? (
+                  <div
+                    key={ghost.key}
+                    inert
+                    aria-hidden
+                    className={cn(
+                      "absolute inset-x-0 top-0 transition-opacity duration-200 ease-out",
+                      fading ? "opacity-0" : "opacity-100"
+                    )}
+                  >
+                    <PreviewPanel view={ghost.view} />
                   </div>
                 ) : null}
               </div>
