@@ -356,7 +356,7 @@ function KeyCard({
         style={{ background: paint(item.color, vision) }}
       />
       <div className="flex items-start gap-1">
-        <DeleteButton name={item.name} onClick={onDelete} className="mt-0.5" />
+        <DeleteButton name={item.name} onClick={onDelete} className="mt-0.5 text-base" />
         <div className="flex min-w-0 flex-1 flex-col">
           <InlineName
             value={item.name}

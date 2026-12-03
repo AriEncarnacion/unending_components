@@ -95,7 +95,7 @@ export function DeleteButton({
       className={cn("shrink-0 text-muted-foreground hover:text-destructive", className)}
       onClick={onClick}
     >
-      <Trash2Icon />
+      <Trash2Icon className="size-[1em]" />
     </Button>
   )
 }
