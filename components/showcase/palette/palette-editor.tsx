@@ -56,10 +56,12 @@ import { colorGroups } from "@/lib/tokens"
 import { InspectorPanel, InspectorRow, InspectorSection } from "@/registry/unending/inspector-panel/inspector-panel"
 
 import { copy, OklchControl } from "./oklch-control"
+import { TokenLinkStatus, useTokenLink } from "./token-link"
 import { useDesignSystems } from "@/components/showcase/design-systems/provider"
-import { safeScaleId, scaleReferences } from "@/lib/design-systems/schema"
+import { paletteRef, safeScaleId, scaleReferences } from "@/lib/design-systems/schema"
+import { LINK_DISTANCE, nearestStep, slotKey, slotName, slotsLinkedTo } from "@/lib/design-systems/links"
 
-import { mapKey, mapScale, uniqueId, type PaletteApi } from "./use-palette"
+import { mapKey, mapScale, uniqueId, type PaletteApi, type PaletteState } from "./use-palette"
 
 export type ThemeToken = "background" | "primary" | "foreground"
 export const themeTokens: { token: ThemeToken; label: string }[] = [
@@ -165,16 +167,14 @@ const allTokens = colorGroups.map((group) => ({
   tokens: group.roles.flatMap((role) => [role.token, ...(role.on ? [role.on] : [])]),
 }))
 
-function UseInTheme({ color, name }: { color: Oklch; name: string }) {
+function UseInTheme({ value, name }: { value: string; name: string }) {
   const tokens = useTokens()
   const scheme = useScheme()
+  const { undo } = useDesignSystems()
   const [other, setOther] = React.useState("secondary")
   const apply = (token: string) => {
-    const previous = tokens.overrides[scheme][token]
-    tokens.setColor(scheme, token, toCss(color))
-    toast(`${token} (${scheme}) is now ${name}`, {
-      action: { label: "Undo", onClick: () => tokens.setColor(scheme, token, previous) },
-    })
+    tokens.setColor(scheme, token, value, `Set ${token} (${scheme}) to ${name}`)
+    toast(`${token} (${scheme}) is now ${name}`, { action: { label: "Undo", onClick: undo } })
   }
   return (
     <div className="flex flex-col gap-2">
@@ -486,6 +486,34 @@ function ScaleTools({
   )
 }
 
+function keyValue(palette: PaletteState, color: Oklch) {
+  const nearest = nearestStep(palette, color)
+  return nearest && nearest.distance < LINK_DISTANCE ? paletteRef(nearest.scale, nearest.step) : toCss(color)
+}
+
+function LinkedTokens({ scale, step }: { scale: Scale; step: number }) {
+  const { active } = useDesignSystems()
+  const slots = active ? slotsLinkedTo(active.system, scale.id, step + 1, active.entries) : []
+  return (
+    <InspectorSection title="Linked tokens" summary={String(slots.length)}>
+      {slots.length ? (
+        <ul className="flex flex-col gap-1">
+          {slots.map((slot) => (
+            <li key={slotKey(slot)} className="font-mono text-xs">
+              {slotName(slot)}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-xs text-muted-foreground">No token uses this step. Editing it changes only the palette.</p>
+      )}
+      {slots.length ? (
+        <p className="text-xs text-muted-foreground">Editing this step changes every token listed here.</p>
+      ) : null}
+    </InspectorSection>
+  )
+}
+
 function StepEditor({
   scale,
   step,
@@ -556,8 +584,9 @@ function StepEditor({
         </p>
       </InspectorSection>
       <InspectorSection title="Use in theme">
-        <UseInTheme color={color} name={`${scale.name} ${step + 1}`} />
+        <UseInTheme value={paletteRef(scale.id, step + 1)} name={`${scale.name} ${step + 1}`} />
       </InspectorSection>
+      <LinkedTokens scale={scale} step={step} />
       <ScaleTools scale={scale} step={step} api={api} reference={reference} onTarget={onTarget} />
     </>
   )
@@ -642,7 +671,7 @@ function KeyEditor({
         <p className="text-xs text-muted-foreground">Snap sets this key colour to the step. Click a step in the grid to edit it.</p>
       </InspectorSection>
       <InspectorSection title="Use in theme">
-        <UseInTheme color={key.color} name={key.name} />
+        <UseInTheme value={keyValue(state, key.color)} name={key.name} />
       </InspectorSection>
     </>
   )
@@ -651,6 +680,7 @@ function KeyEditor({
 function TokenEditor({ token, api }: { token: ThemeToken; api: PaletteApi }) {
   const tokens = useTokens()
   const scheme = useScheme()
+  const link = useTokenLink(scheme, token)
   const value = tokens[scheme][token] ?? ""
   const color = parseColor(value)
   const changed = tokens.overrides[scheme][token] !== undefined
@@ -662,7 +692,7 @@ function TokenEditor({ token, api }: { token: ThemeToken; api: PaletteApi }) {
           edit the other scheme.
         </p>
         {color ? (
-          <OklchControl label={token} value={color} onChange={(next) => tokens.setColor(scheme, token, toCss(next))} />
+          <OklchControl label={token} value={color} onChange={(next) => link.set(toCss(next))} />
         ) : (
           <p className="font-mono text-xs">{value}</p>
         )}
@@ -670,6 +700,7 @@ function TokenEditor({ token, api }: { token: ThemeToken; api: PaletteApi }) {
           <RotateCcwIcon data-icon="inline-start" />
           Back to the stock theme value
         </Button>
+        <TokenLinkStatus link={link} />
       </InspectorSection>
       {color ? (
         <InspectorSection title="Nearest steps">
@@ -677,7 +708,7 @@ function TokenEditor({ token, api }: { token: ThemeToken; api: PaletteApi }) {
             color={color}
             scales={api.state.scales}
             action="Use"
-            onPick={(scale, i) => tokens.setColor(scheme, token, toCss(scale.steps[i]))}
+            onPick={(scale, i) => tokens.setColor(scheme, token, paletteRef(scale.id, i + 1), `Linked ${token} (${scheme}) to ${scale.name} ${i + 1}`)}
           />
         </InspectorSection>
       ) : null}

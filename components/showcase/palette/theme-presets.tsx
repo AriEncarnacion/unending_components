@@ -9,7 +9,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { useDesignSystems } from "@/components/showcase/design-systems/provider"
-import { useTokens } from "@/components/showcase/token-overrides"
+import { toStored, useTokens } from "@/components/showcase/token-overrides"
+import { paletteRef, parsePaletteRef } from "@/lib/design-systems/schema"
 import { deltaE, parseColor, toCss, toHex, type Oklch } from "@/lib/palette"
 import { buildPreset, recipes, type PresetResult, type Recipe } from "@/lib/theme-presets"
 
@@ -164,21 +165,23 @@ export function PaletteSwatches({ token, scheme }: { token: string; scheme: "lig
   const tokens = useTokens()
   const { state } = usePalette()
   const current = parseColor(tokens[scheme][token] ?? "")
-  const match = (c: Oklch) => !!current && deltaE(c, current) < 0.3
-  const set = (c: Oklch) => tokens.setColor(scheme, token, toCss(c))
+  const linked = parsePaletteRef(tokens.stored[scheme][token] ?? "")
+  const match = (c: Oklch, ref?: string) =>
+    linked ? ref === paletteRef(linked.scale, linked.step) : !!current && deltaE(c, current) < 0.3
+  const set = (c: Oklch, ref?: string) => tokens.setColor(scheme, token, ref ?? toStored(toCss(c), state))
   const scales = state.scales.filter((s) => !s.hidden)
   const keys = state.keys.filter((k) => !k.hidden)
-  const swatch = (c: Oklch, name: string) => (
+  const swatch = (c: Oklch, name: string, ref?: string) => (
     <button
       key={name}
       type="button"
       aria-label={`Set ${token} to ${name}, ${toHex(c)}`}
-      aria-pressed={match(c)}
+      aria-pressed={match(c, ref)}
       title={`${name} · ${toHex(c)}`}
-      onClick={() => set(c)}
+      onClick={() => set(c, ref)}
       className={cn(
         "aspect-square min-w-0 rounded-[3px] outline-none ring-offset-1 ring-offset-card hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-transform",
-        match(c) && "ring-2 ring-foreground"
+        match(c, ref) && "ring-2 ring-foreground"
       )}
       style={{ background: toCss(c), boxShadow: "inset 0 0 0 1px color-mix(in oklch, currentColor 12%, transparent)" }}
     />
@@ -192,7 +195,7 @@ export function PaletteSwatches({ token, scheme }: { token: string; scheme: "lig
             <span className="truncate text-[0.6875rem] text-muted-foreground" title={scale.name}>
               {scale.name}
             </span>
-            <div className="grid grid-cols-12 gap-0.5">{scale.steps.map((c, i) => swatch(c, `${scale.name} ${i + 1}`))}</div>
+            <div className="grid grid-cols-12 gap-0.5">{scale.steps.map((c, i) => swatch(c, `${scale.name} ${i + 1}`, paletteRef(scale.id, i + 1)))}</div>
           </div>
         ))}
         {keys.length ? (

@@ -314,7 +314,8 @@ const handMade: Scale[] = [
   seedScale("vein-gold", "Vein gold", "faf5dc f1e299 e0ce7c cfbb6a bda75e ac9354 9a8145 887034 755f26 624f20 4f401a 3d3114"),
 ]
 
-const reference = referenceCurves(handMade)
+export const defaultCurves = referenceCurves(handMade)
+const reference = defaultCurves
 
 export function scaleFromKey(
   id: string,

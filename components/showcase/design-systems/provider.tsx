@@ -3,6 +3,9 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 
+import { paletteFromStock } from "@/lib/design-systems/links"
+import { baseTokens } from "@/lib/tokens"
+
 import {
   emptyEntryTuning,
   idPattern,
@@ -33,7 +36,7 @@ import {
   undo as undoHistory,
   type History,
 } from "@/lib/design-systems/history"
-import { seedKeys, seedScales, slug } from "@/lib/palette"
+import { slug } from "@/lib/palette"
 
 import {
   continuesGesture,
@@ -50,7 +53,7 @@ const DRAFT_PREFIX = "unending:draft:"
 const HOST_FLAG = "__unendingHistoryHost"
 const MESSAGE = "unending:history"
 
-export const stockPalette: SystemFile["palette"] = { scales: seedScales, keys: seedKeys }
+export const stockPalette: SystemFile["palette"] = paletteFromStock(baseTokens)
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 

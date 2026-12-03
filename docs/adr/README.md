@@ -30,3 +30,4 @@ Why the code is the way it is. Code carries no comments (ADR 0001), so a choice 
 | [0024](0024-a-version-is-a-tag-that-never-moves.md) | A version is a tag that never moves |
 | [0025](0025-entries-size-by-their-container.md) | Entries size by their container, not the window |
 | [0026](0026-undo-history.md) | Undo history, the History board and the iframe bridge |
+| [0027](0027-palette-token-links.md) | Tokens link to palette steps, both ways |

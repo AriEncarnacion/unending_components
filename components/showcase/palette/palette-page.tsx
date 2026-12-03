@@ -8,6 +8,7 @@ import {
   PlusIcon,
   RotateCcwIcon,
   SlidersHorizontalIcon,
+  Link2Icon,
 } from "lucide-react"
 import { cn } from "cn"
 import { toast } from "sonner"
@@ -63,6 +64,8 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Toggle } from "@/components/ui/toggle"
 import { useTokens } from "@/components/showcase/token-overrides"
+import { useDesignSystems } from "@/components/showcase/design-systems/provider"
+import { linkedSlots, stepKey, type TokenSlot } from "@/lib/design-systems/links"
 import { safeScaleId } from "@/lib/design-systems/schema"
 import { Section } from "@/components/showcase/system/section"
 import {
@@ -89,6 +92,7 @@ import {
 } from "@/lib/palette"
 
 import { ContrastMatrix, Curves, UsagePreview } from "./palette-charts"
+import { OffPaletteBanner, RebuildDialog } from "./link-dialogs"
 import { PresetList } from "./theme-presets"
 import {
   nearestSteps,
@@ -471,6 +475,7 @@ function ScaleGrid({
   showRoles,
   showOriginal,
   surface,
+  links,
 }: {
   scales: Scale[]
   target: Target | null
@@ -481,6 +486,7 @@ function ScaleGrid({
   showRoles: boolean
   showOriginal: boolean
   surface: Surface
+  links: Map<string, TokenSlot[]>
 }) {
   const grid = React.useRef<HTMLDivElement>(null)
   const columns = "grid-cols-[8.5rem_repeat(12,minmax(4rem,1fr))]"
@@ -610,6 +616,7 @@ function ScaleGrid({
                 const moved =
                   showOriginal && original && deltaE(color, original) > 0.5
                 const gamut = gamutOf(color)
+                const linked = links.get(stepKey(scale.id, step + 1))?.length ?? 0
                 return (
                   <button
                     key={step}
@@ -617,7 +624,7 @@ function ScaleGrid({
                     role="gridcell"
                     data-cell={`${row}-${step}`}
                     aria-selected={selected}
-                    aria-label={`${scale.name} ${step + 1}, ${toHex(color)}`}
+                    aria-label={`${scale.name} ${step + 1}, ${toHex(color)}${linked ? `, ${linked} linked ${linked === 1 ? "token" : "tokens"}` : ""}`}
                     tabIndex={
                       selected || (!target && row === 0 && step === 0) ? 0 : -1
                     }
@@ -653,20 +660,31 @@ function ScaleGrid({
                     )}
                     style={{ background: paint(color, vision), color: ink }}
                   >
-                    <span className="flex items-start justify-between font-mono text-[0.65rem] leading-none font-medium">
+                    <span className="flex items-start justify-between gap-1 font-mono text-[0.65rem] leading-none font-medium">
                       {step + 1}
-                      {gamut !== "srgb" ? (
-                        <span
-                          className="rounded-sm px-0.5 text-[0.55rem] ring-1 ring-current"
-                          title={
-                            gamut === "p3"
-                              ? "Outside sRGB"
-                              : "Outside sRGB and P3"
-                          }
-                        >
-                          {gamut === "p3" ? "P3" : "!"}
-                        </span>
-                      ) : null}
+                      <span className="flex items-start gap-1">
+                        {linked ? (
+                          <span
+                            className="flex items-center gap-0.5 rounded-sm px-0.5 text-[0.55rem] ring-1 ring-current"
+                            title={`${linked} linked ${linked === 1 ? "token" : "tokens"}`}
+                          >
+                            <Link2Icon className="size-2.5" />
+                            {linked}
+                          </span>
+                        ) : null}
+                        {gamut !== "srgb" ? (
+                          <span
+                            className="rounded-sm px-0.5 text-[0.55rem] ring-1 ring-current"
+                            title={
+                              gamut === "p3"
+                                ? "Outside sRGB"
+                                : "Outside sRGB and P3"
+                            }
+                          >
+                            {gamut === "p3" ? "P3" : "!"}
+                          </span>
+                        ) : null}
+                      </span>
                     </span>
                     <span
                       className={cn(
@@ -697,6 +715,11 @@ function ScaleGrid({
 export function PalettePage() {
   const api = usePalette()
   const { state, update, undo } = api
+  const { active } = useDesignSystems()
+  const links = React.useMemo(
+    () => (active ? linkedSlots(active.system, active.entries) : new Map<string, TokenSlot[]>()),
+    [active]
+  )
   const [target, setTarget] = React.useState<Target | null>(null)
   const [label, setLabel] = React.useState<LabelMode>("hex")
   const [vision, setVision] = React.useState<Vision>("normal")
@@ -769,7 +792,7 @@ export function PalettePage() {
             Palette
           </h1>
           <p className="max-w-2xl text-lg text-pretty text-muted-foreground">
-            Grade and refine the jade palette in OKLCH. Edit any step, drag the
+            Grade and refine the palette in OKLCH. Edit any step, drag the
             curves, check contrast and colour-vision, then export the scales or
             push a step into the theme.
           </p>
@@ -907,6 +930,7 @@ export function PalettePage() {
               reference={reference}
               onAdded={(id) => select({ kind: "step", scale: id, step: 0 })}
             />
+            <RebuildDialog />
             <ExportDialog state={state} />
             <Button
               size="sm"
@@ -924,6 +948,7 @@ export function PalettePage() {
               Reset all
             </Button>
           </div>
+          <OffPaletteBanner />
         </header>
 
         <Section
@@ -981,6 +1006,7 @@ export function PalettePage() {
               showRoles={showRoles}
               showOriginal={showOriginal}
               surface={surface}
+              links={links}
             />
           ) : (
             <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">

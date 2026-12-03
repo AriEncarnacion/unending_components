@@ -20,7 +20,7 @@ A design system is a package of differences from stock (CLAUDE.md). On disk it's
 
 - `palette:jade-8` is step 8 (1-based) of the scale with id `jade` in the same system.
 - `token:accent` is whatever that token resolves to where it's used.
-- When a colour is set to a value that is exactly one of the palette's steps, `toStored` saves it as a reference to that step, so later palette edits flow through. Translucent values (shadcn's dark-mode lines) keep their alpha, so they stay raw.
+- Picking a step (a swatch, "Use in theme", Snap) stores a reference to it, so later palette edits flow through. A colour typed or dragged by hand stays raw, and the palette page flags it as off the palette (ADR 0027). Presets and the old-draft migration still use `toStored`, which saves a value that is exactly one of the steps as a reference. Translucent values (shadcn's dark-mode lines) keep their alpha, so they stay raw.
 
 ### Files stay small and diff cleanly
 
