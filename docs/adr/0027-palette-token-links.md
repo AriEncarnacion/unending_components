@@ -11,14 +11,14 @@ A token could already point at a step (`palette:jade-8`, ADR 0006), but only by 
 
 ### A link is a stored reference, made on purpose
 
-- Choosing a step stores `palette:<scale>-<n>`: the palette swatches in the tuner, Nearest steps and "Use in theme" on the palette page, and Snap. `setColor` no longer snaps a raw value to a step that happens to match.
+- Choosing a step stores `palette:<scale>-<n>`: the palette swatches in the tuner, Nearest steps and "Use in theme" on the palette page, and Use nearest. `setColor` no longer snaps a raw value to a step that happens to match.
 - A linked token's colour controls edit the step, not the token. Every token linked to that step changes with it, and the status block lists them before you drag. The text field shows the reference, so typing a colour there, or Unlink, makes the token raw again.
-- An opaque raw override is "not in the palette". Its row offers Use (link to the nearest step), Change (move the nearest step to this colour, keeping it linked) and Add to palette (a new scale and key colour built around it). Stock values aren't flagged, and neither are translucent colours or `token:` references.
+- An opaque raw override is "not in the palette". Its row shows the colour beside the nearest step and offers Use nearest, Make nearest match (move that step to this colour, keeping it linked) and Add to palette (a new scale and key colour built around it, previewed first). Stock values aren't flagged, and neither are translucent colours or `token:` references.
 
 ### The palette page shows both directions
 
 - Each step shows how many tokens link to it, and the step inspector lists them, entry tokens included.
-- A banner counts the tokens not in the palette. Fix all groups colours within ΔE 2 of each other. A group defaults to Use when its nearest step is within ΔE 2 and to Add otherwise, and each group can be switched. It applies as one history step (ADR 0026).
+- A banner counts the tokens not in the palette and opens Link tokens. It groups colours within ΔE 2 of each other and shows each group's value, the tokens it's used for, and its colour beside the nearest step (ADR 0028). Use nearest links the group straight away. Add to palette first previews the new scale beside the nearest existing one. Each choice is one history step (ADR 0026).
 
 ### Rebuild from tokens
 
@@ -37,3 +37,4 @@ A new system's palette, and the Stock view's, is `paletteFromStock`: shadcn's tw
 - Snapping on every edit, as before. It linked tokens by coincidence and silently broke the link on the next nudge.
 - Linking at ΔE 2 instead of 0.25. A rebuild would then change colours the user had set, which it promises not to do. Fix all is where a small change is offered and accepted.
 - One neutral scale per scheme, as Radix does. It would double every neutral reference and the theme presets' maths.
+- Placing the root colour at a fixed step, such as step 9. A dark colour would pull the whole scale dark, and step N would stop meaning the same lightness in every scale, which the theme presets rely on. The root goes at the step whose lightness matches it, and the preview shows where.
