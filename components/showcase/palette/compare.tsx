@@ -212,7 +212,7 @@ export function PalettePicker({
         <span className="flex size-5 items-center justify-center rounded-sm border font-semibold">N</span>
         <span>Nearest step</span>
       </div>
-      <div className="flex max-h-80 flex-col gap-1 overflow-y-auto pr-1">
+      <div className="-m-1 flex max-h-80 flex-col gap-1 overflow-y-auto p-1">
         {palette.scales.map((scale) => (
           <div key={scale.id} className="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-2">
             <span className="truncate text-xs text-muted-foreground" title={scale.name}>
