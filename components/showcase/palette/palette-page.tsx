@@ -627,11 +627,9 @@ function ScaleGrid({
                     )}
                     style={{ background: paint(color, vision), color: ink }}
                   >
-                    <span className="flex items-start justify-between gap-1 text-[0.65rem] leading-none font-medium">
-                      <span className="min-w-0 truncate" title={`${scale.name} ${step + 1}`}>
-                        {scale.name} {step + 1}
-                      </span>
-                      <span className="flex shrink-0 items-start gap-1">
+                    <span className="flex items-start justify-between gap-1 font-mono text-[0.65rem] leading-none font-medium">
+                      {step + 1}
+                      <span className="flex items-start gap-1">
                         {linked ? (
                           <span
                             className="flex items-center gap-0.5 rounded-sm px-0.5 text-[0.55rem] ring-1 ring-current"
