@@ -1,12 +1,32 @@
 "use client"
 
 import * as React from "react"
+import { cn } from "cn"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldContent, FieldLabel, FieldSet, FieldLegend, FieldTitle } from "@/components/ui/field"
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  Field,
+  FieldContent,
+  FieldLabel,
+  FieldSet,
+  FieldLegend,
+  FieldTitle,
+} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { effectiveTokens } from "@/lib/design-systems/resolve"
 import type { SystemFile } from "@/lib/design-systems/schema"
 import { toCss, type Scale } from "@/lib/palette"
@@ -18,6 +38,49 @@ import { newSystem, useDesignSystems } from "./provider"
 const STOCK = "stock"
 const DUPLICATE = "duplicate"
 const DEFAULT_NAME = "New design system"
+const RESIZE_MS = 300
+const SAME_SIZE_MS = 50
+
+function useResizeThenReveal() {
+  const [content, setContent] = React.useState<HTMLDivElement | null>(null)
+  const [height, setHeight] = React.useState<number>()
+  const [revealed, setRevealed] = React.useState(true)
+  const pending = React.useRef(false)
+  const timer = React.useRef(0)
+
+  const revealAfter = React.useCallback((ms: number) => {
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => {
+      pending.current = false
+      setRevealed(true)
+    }, ms)
+  }, [])
+
+  React.useEffect(() => {
+    const el = content
+    if (!el) return
+    const observer = new ResizeObserver(() => {
+      setHeight(el.offsetHeight)
+      if (pending.current) revealAfter(RESIZE_MS)
+    })
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      window.clearTimeout(timer.current)
+    }
+  }, [content, revealAfter])
+
+  const swap = (change: () => void) => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return change()
+    pending.current = true
+    setRevealed(false)
+    change()
+    revealAfter(SAME_SIZE_MS)
+  }
+
+  return { setContent, height, revealed, swap }
+}
 
 type Colors = Record<string, string>
 
@@ -27,11 +90,19 @@ function Preview({ colors, label }: { colors: Colors; label: string }) {
     <figure
       aria-label={`${label} preview`}
       className="flex min-w-0 flex-1 flex-col rounded-lg p-4"
-      style={{ background: c("background"), boxShadow: "inset 0 0 0 1px color-mix(in oklch, currentColor 12%, transparent)" }}
+      style={{
+        background: c("background"),
+        boxShadow:
+          "inset 0 0 0 1px color-mix(in oklch, currentColor 12%, transparent)",
+      }}
     >
       <div
         className="flex flex-col gap-3 rounded-md p-4"
-        style={{ background: c("card"), color: c("card-foreground"), boxShadow: `inset 0 0 0 1px ${c("border")}` }}
+        style={{
+          background: c("card"),
+          color: c("card-foreground"),
+          boxShadow: `inset 0 0 0 1px ${c("border")}`,
+        }}
       >
         <div className="flex flex-col">
           <span className="text-sm font-medium">Invoices</span>
@@ -41,14 +112,30 @@ function Preview({ colors, label }: { colors: Colors; label: string }) {
         </div>
         <div className="flex h-10 items-end gap-1" aria-hidden>
           {[0.6, 1, 0.45, 0.8, 0.7].map((height, i) => (
-            <span key={i} className="flex-1 rounded-xs" style={{ height: `${height * 100}%`, background: c(`chart-${i + 1}`) }} />
+            <span
+              key={i}
+              className="flex-1 rounded-xs"
+              style={{
+                height: `${height * 100}%`,
+                background: c(`chart-${i + 1}`),
+              }}
+            />
           ))}
         </div>
         <div className="flex gap-1.5" aria-hidden>
-          <span className="rounded-md px-2.5 py-1 text-xs font-medium" style={{ background: c("primary"), color: c("primary-foreground") }}>
+          <span
+            className="rounded-md px-2.5 py-1 text-xs font-medium"
+            style={{ background: c("primary"), color: c("primary-foreground") }}
+          >
             Pay
           </span>
-          <span className="rounded-md px-2.5 py-1 text-xs" style={{ background: c("secondary"), color: c("secondary-foreground") }}>
+          <span
+            className="rounded-md px-2.5 py-1 text-xs"
+            style={{
+              background: c("secondary"),
+              color: c("secondary-foreground"),
+            }}
+          >
             Later
           </span>
         </div>
@@ -63,7 +150,10 @@ function ScaleStrips({ scales }: { scales: Scale[] }) {
       {scales.map((scale) => (
         <React.Fragment key={scale.id}>
           <span className="text-sm text-muted-foreground">{scale.name}</span>
-          <div className="grid h-6 grid-cols-12 overflow-hidden rounded-sm" aria-hidden>
+          <div
+            className="grid h-6 grid-cols-12 overflow-hidden rounded-sm"
+            aria-hidden
+          >
             {scale.steps.map((step, i) => (
               <span key={i} style={{ background: toCss(step) }} />
             ))}
@@ -87,23 +177,32 @@ export function NewSystemDialog({
 }) {
   const ds = useDesignSystems()
   const [start, setStart] = React.useState(from ? DUPLICATE : STOCK)
-  const [source, setSource] = React.useState(from?.id ?? ds.systems[0]?.id ?? "")
+  const [source, setSource] = React.useState(
+    from?.id ?? ds.systems[0]?.id ?? ""
+  )
   const sourceName = ds.systems.find((s) => s.id === source)?.name ?? ""
-  const suggested = start === DUPLICATE && sourceName ? `${sourceName} copy` : DEFAULT_NAME
+  const suggested =
+    start === DUPLICATE && sourceName ? `${sourceName} copy` : DEFAULT_NAME
   const [typed, setTyped] = React.useState<string | null>(null)
   const name = typed ?? ds.uniqueName(suggested)
   const preset = presets.find((p) => p.id === start)
+  const { setContent, height, revealed, swap } = useResizeThenReveal()
 
   const preview = React.useMemo(() => {
     if (start === DUPLICATE) {
       const system = ds.workingFor(source)?.system ?? null
-      return { colors: effectiveTokens(baseTokens, system, "css"), scales: system?.palette.scales.filter((s) => !s.semantic) ?? [] }
+      return {
+        colors: effectiveTokens(baseTokens, system, "css"),
+        scales: system?.palette.scales.filter((s) => !s.semantic) ?? [],
+      }
     }
     const blank = newSystem("preview", "Preview", { kind: "stock" })
     const system: SystemFile = preset ? applyPreset(preset, blank) : blank
     return {
       colors: effectiveTokens(baseTokens, system, "css"),
-      scales: preset ? preset.scales.map(presetScale) : blank.palette.scales.filter((s) => s.id === "neutral"),
+      scales: preset
+        ? preset.scales.map(presetScale)
+        : blank.palette.scales.filter((s) => s.id === "neutral"),
     }
   }, [start, source, preset, ds])
 
@@ -122,7 +221,11 @@ export function NewSystemDialog({
       start === DUPLICATE
         ? ds.create(unique, { kind: "duplicate", from: source })
         : preset
-          ? ds.create(unique, { kind: "preset", preset: preset.id, build: (system) => applyPreset(preset, system) })
+          ? ds.create(unique, {
+              kind: "preset",
+              preset: preset.id,
+              build: (system) => applyPreset(preset, system),
+            })
           : ds.create(unique, { kind: "stock" })
     onOpenChange(false)
     onCreated(id)
@@ -137,56 +240,104 @@ export function NewSystemDialog({
           </DialogHeader>
           <Field>
             <FieldLabel htmlFor="new-system-name">Name</FieldLabel>
-            <Input id="new-system-name" value={name} onChange={(e) => setTyped(e.target.value)} autoFocus />
+            <Input
+              id="new-system-name"
+              value={name}
+              onChange={(e) => setTyped(e.target.value)}
+              autoFocus
+            />
           </Field>
-          <div className="grid gap-6 sm:grid-cols-3">
-            <FieldSet>
-              <FieldLegend variant="label">Start from</FieldLegend>
-              <RadioGroup value={start} onValueChange={(next) => setStart(String(next))} className="gap-3">
-                {options.map((option) => (
-                  <FieldLabel key={option.value} htmlFor={`start-${option.value}`}>
-                    <Field orientation="horizontal">
-                      <FieldContent>
-                        <FieldTitle>{option.label}</FieldTitle>
-                      </FieldContent>
-                      <RadioGroupItem value={option.value} id={`start-${option.value}`} aria-label={option.label} />
-                    </Field>
-                  </FieldLabel>
-                ))}
-              </RadioGroup>
-            </FieldSet>
-            <div className="flex min-w-0 flex-col gap-6 sm:col-span-2">
-              {start === DUPLICATE ? (
-                <Select value={source} onValueChange={(next) => next && setSource(next)}>
-                  <SelectTrigger aria-label="System to duplicate" className="w-full min-w-0">
-                    <SelectValue>{(value: string) => ds.systems.find((s) => s.id === value)?.name ?? value}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ds.systems.map((system) => (
-                      <SelectItem key={system.id} value={system.id}>
-                        {system.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : null}
-              <div className="flex gap-4">
-                <Preview colors={preview.colors.light} label="Light" />
-                <Preview colors={preview.colors.dark} label="Dark" />
-              </div>
-              {preview.scales.length ? (
-                <div className="flex flex-col gap-3">
-                  <span className="text-sm font-medium">Scales</span>
-                  <ScaleStrips scales={preview.scales} />
+          <div
+            style={{ height: height }}
+            className="overflow-clip transition-[height] duration-300 ease-out [overflow-clip-margin:0.25rem] motion-reduce:transition-none"
+          >
+            <div
+              ref={setContent}
+              className="grid items-start gap-6 sm:grid-cols-3"
+            >
+              <FieldSet>
+                <FieldLegend variant="label">Start from</FieldLegend>
+                <RadioGroup
+                  value={start}
+                  onValueChange={(next) => swap(() => setStart(String(next)))}
+                  className="gap-3"
+                >
+                  {options.map((option) => (
+                    <FieldLabel
+                      key={option.value}
+                      htmlFor={`start-${option.value}`}
+                    >
+                      <Field orientation="horizontal">
+                        <FieldContent>
+                          <FieldTitle>{option.label}</FieldTitle>
+                        </FieldContent>
+                        <RadioGroupItem
+                          value={option.value}
+                          id={`start-${option.value}`}
+                          aria-label={option.label}
+                        />
+                      </Field>
+                    </FieldLabel>
+                  ))}
+                </RadioGroup>
+              </FieldSet>
+              <div
+                className={cn(
+                  "flex min-w-0 flex-col gap-6 transition-opacity ease-out motion-reduce:transition-none sm:col-span-2",
+                  revealed ? "opacity-100 duration-200" : "opacity-0 duration-0"
+                )}
+              >
+                {start === DUPLICATE ? (
+                  <Select
+                    value={source}
+                    onValueChange={(next) =>
+                      next && swap(() => setSource(next))
+                    }
+                  >
+                    <SelectTrigger
+                      aria-label="System to duplicate"
+                      className="w-full min-w-0"
+                    >
+                      <SelectValue>
+                        {(value: string) =>
+                          ds.systems.find((s) => s.id === value)?.name ?? value
+                        }
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ds.systems.map((system) => (
+                        <SelectItem key={system.id} value={system.id}>
+                          {system.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : null}
+                <div className="flex gap-4">
+                  <Preview colors={preview.colors.light} label="Light" />
+                  <Preview colors={preview.colors.dark} label="Dark" />
                 </div>
-              ) : null}
+                {preview.scales.length ? (
+                  <div className="flex flex-col gap-3">
+                    <span className="text-sm font-medium">Scales</span>
+                    <ScaleStrips scales={preview.scales} />
+                  </div>
+                ) : null}
+              </div>
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit" disabled={!name.trim() || (start === DUPLICATE && !source)}>
+            <Button
+              type="submit"
+              disabled={!name.trim() || (start === DUPLICATE && !source)}
+            >
               {start === DUPLICATE ? "Duplicate" : "Create new design system"}
             </Button>
           </DialogFooter>
