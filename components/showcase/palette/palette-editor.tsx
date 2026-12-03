@@ -6,7 +6,6 @@ import {
   ArrowUpIcon,
   CopyPlusIcon,
   RotateCcwIcon,
-  SparklesIcon,
   Trash2Icon,
   WandSparklesIcon,
 } from "lucide-react"
@@ -35,9 +34,7 @@ import {
   deltaE,
   generate,
   parseColor,
-  scaleFromKey,
   seedScales,
-  slug,
   smooth,
   STEPS,
   stepRoles,
@@ -56,11 +53,11 @@ import { copy, OklchControl } from "./oklch-control"
 import { CompareSwatches } from "./compare"
 import { TokenLinkStatus, useTokenLink } from "./token-link"
 import { useDesignSystems } from "@/components/showcase/design-systems/provider"
-import { paletteRef, safeScaleId } from "@/lib/design-systems/schema"
-import { LINK_DISTANCE, nearestStep, slotKey, slotName, slotsLinkedTo } from "@/lib/design-systems/links"
+import { paletteRef } from "@/lib/design-systems/schema"
+import { slotKey, slotName, slotsLinkedTo } from "@/lib/design-systems/links"
 
-import { DeleteKeyDialog, DeleteScaleDialog } from "./palette-items"
-import { mapKey, mapScale, uniqueId, type PaletteApi, type PaletteState } from "./use-palette"
+import { DeleteScaleDialog } from "./palette-items"
+import { mapScale, uniqueId, type PaletteApi } from "./use-palette"
 
 export type ThemeToken = "background" | "primary" | "foreground"
 export const themeTokens: { token: ThemeToken; label: string }[] = [
@@ -71,7 +68,6 @@ export const themeTokens: { token: ThemeToken; label: string }[] = [
 
 export type Target =
   | { kind: "step"; scale: string; step: number }
-  | { kind: "key"; id: string }
   | { kind: "token"; token: ThemeToken }
 
 type Reference = { lightness: number[]; chroma: number[] }
@@ -472,11 +468,6 @@ function ScaleTools({
   )
 }
 
-function keyValue(palette: PaletteState, color: Oklch) {
-  const nearest = nearestStep(palette, color)
-  return nearest && nearest.distance < LINK_DISTANCE ? paletteRef(nearest.scale, nearest.step) : toCss(color)
-}
-
 function LinkedTokens({ scale, step }: { scale: Scale; step: number }) {
   const { active } = useDesignSystems()
   const slots = active ? slotsLinkedTo(active.system, scale.id, step + 1, active.entries) : []
@@ -580,86 +571,6 @@ function StepEditor({
   )
 }
 
-function KeyEditor({
-  id,
-  api,
-  reference,
-  onTarget,
-}: {
-  id: string
-  api: PaletteApi
-  reference: Reference
-  onTarget: (target: Target | null) => void
-}) {
-  const { state, update } = api
-  const [deleting, setDeleting] = React.useState(false)
-  const key = state.keys.find((k) => k.id === id)!
-  const set = (next: Oklch, channel?: string) => update((s) => mapKey(s, id, (k) => ({ ...k, color: next })), `key-${id}-${channel}`)
-  return (
-    <>
-      <InspectorSection title="Colour" summary={toHex(key.color)}>
-        <InspectorRow label="Name" htmlFor={`key-name-${id}`}>
-          <Input
-            id={`key-name-${id}`}
-            className="h-8"
-            value={key.name}
-            onChange={(event) => update((s) => mapKey(s, id, (k) => ({ ...k, name: event.target.value })), `keyname-${id}`)}
-          />
-        </InspectorRow>
-        <OklchControl label={key.name} value={key.color} onChange={set} />
-        <div className="flex flex-wrap gap-1.5">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              const scaleId = uniqueId(safeScaleId(slug(key.name)), state.scales.map((s) => s.id))
-              update((s) => ({ ...s, scales: [...s.scales, scaleFromKey(scaleId, key.name, key.color, reference)] }))
-              onTarget({ kind: "step", scale: scaleId, step: 0 })
-              toast(`Made a ${key.name} scale`)
-            }}
-          >
-            <SparklesIcon data-icon="inline-start" />
-            Make a scale
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={deltaE(key.color, key.original) < 0.05}
-            onClick={() => set(key.original, "reset")}
-          >
-            <RotateCcwIcon data-icon="inline-start" />
-            Reset
-          </Button>
-          <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setDeleting(true)}>
-            <Trash2Icon data-icon="inline-start" />
-            Delete
-          </Button>
-        </div>
-        <DeleteKeyDialog
-          item={deleting ? key : null}
-          onOpenChange={setDeleting}
-          onDelete={(item) => {
-            update((s) => ({ ...s, keys: s.keys.filter((k) => k.id !== item.id) }), { title: `Deleted key ${item.name}` })
-            onTarget(null)
-          }}
-        />
-      </InspectorSection>
-      <InspectorSection title="Nearest steps">
-        <NearestList
-          color={key.color}
-          scales={state.scales}
-          action="Snap"
-          onPick={(scale, i) => set(scale.steps[i], "snap")}
-        />
-        <p className="text-xs text-muted-foreground">Snap sets this key colour to the step. Click a step in the grid to edit it.</p>
-      </InspectorSection>
-      <InspectorSection title="Use in theme">
-        <UseInTheme value={keyValue(state, key.color)} name={key.name} />
-      </InspectorSection>
-    </>
-  )
-}
-
 function TokenEditor({ token, api }: { token: ThemeToken; api: PaletteApi }) {
   const tokens = useTokens()
   const scheme = useScheme()
@@ -714,18 +625,11 @@ export function PaletteEditor({
 }) {
   const scheme = useScheme()
   const scale = target?.kind === "step" ? api.state.scales.find((s) => s.id === target.scale) : undefined
-  const key = target?.kind === "key" ? api.state.keys.find((k) => k.id === target.id) : undefined
 
   if (target?.kind === "step" && scale)
     return (
       <InspectorPanel key={`${scale.id}-${target.step}`} className={className} kind="Scale step" title={`${scale.name} ${target.step + 1}`}>
         <StepEditor scale={scale} step={target.step} api={api} reference={reference} onTarget={onTarget} />
-      </InspectorPanel>
-    )
-  if (target?.kind === "key" && key)
-    return (
-      <InspectorPanel key={key.id} className={className} kind="Key colour" title={key.name}>
-        <KeyEditor id={key.id} api={api} reference={reference} onTarget={onTarget} />
       </InspectorPanel>
     )
   if (target?.kind === "token")

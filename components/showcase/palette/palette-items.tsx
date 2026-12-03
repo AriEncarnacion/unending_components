@@ -24,7 +24,7 @@ import {
   type Relink,
 } from "@/lib/design-systems/links"
 import { namePattern } from "@/lib/design-systems/schema"
-import { toCss, type KeyColor, type Oklch, type Scale } from "@/lib/palette"
+import { toCss, type Oklch, type Scale } from "@/lib/palette"
 
 export function InlineName({
   value,
@@ -253,32 +253,6 @@ export function DeleteScaleDialog({
           />
         </div>
       ) : null}
-    </ConfirmDelete>
-  )
-}
-
-export function DeleteKeyDialog({
-  item,
-  onOpenChange,
-  onDelete,
-}: {
-  item: KeyColor | null
-  onOpenChange: (open: boolean) => void
-  onDelete: (item: KeyColor) => void
-}) {
-  const [shown, setShown] = React.useState(item)
-  if (item && item !== shown) setShown(item)
-  const current = item ?? shown
-  if (!current) return null
-  return (
-    <ConfirmDelete
-      open={!!item}
-      onOpenChange={onOpenChange}
-      title={`Delete ${current.name}?`}
-      description="This key colour leaves the palette. Scales made from it stay."
-      onDelete={() => onDelete(current)}
-    >
-      <div className="h-12 rounded-md border" aria-hidden style={{ background: toCss(current.color) }} />
     </ConfirmDelete>
   )
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { deltaE, parseColor, toCss } from "../palette.ts"
+import { deltaE, keyIndex, parseColor, toCss } from "../palette.ts"
 import {
   addScale,
   colorName,
@@ -149,13 +149,13 @@ test("changing the nearest step keeps the token's colour exactly", () => {
   )
 })
 
-test("adding to the palette makes a scale and key whose key step is the token's colour", () => {
+test("adding to the palette makes a scale whose key step is the token's colour", () => {
   const sys = system({ primary: "oklch(0.55 0.18 300)" })
   const [item] = offPalette(sys)
   const next = addScale(sys, [item.slot], item.color)
   const scale = next.palette.scales.at(-1)!
   assert.equal(scale.name, "Violet")
-  assert.equal(next.palette.keys.at(-1)!.name, "Violet")
+  assert.deepEqual(scale.steps[keyIndex(scale)], item.color)
   assert.equal(
     deltaE(
       parseColor(resolveValue(next.tokens.light.primary, next.palette))!,
@@ -223,7 +223,7 @@ function warmTheme(): Working {
           border: "oklch(1 0 0 / 10%)",
         }
       ),
-      palette: { scales: paletteFromStock(base).scales, keys: [] },
+      palette: { scales: paletteFromStock(base).scales },
     },
     entries: {
       "review-deck": {

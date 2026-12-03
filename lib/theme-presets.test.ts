@@ -5,8 +5,8 @@ import registry from "../registry.json" with { type: "json" }
 import { paletteFromStock, type BaseTokens } from "./design-systems/links.ts"
 import { resolveValue } from "./design-systems/resolve.ts"
 import { parsePaletteRef, validate, type SystemFile } from "./design-systems/schema.ts"
-import { parseColor, STEPS, wcag } from "./palette.ts"
-import { applyPreset, ladder, presets } from "./theme-presets.ts"
+import { keyIndex, parseColor, STEPS, wcag } from "./palette.ts"
+import { applyPreset, ladder, presets, presetScale } from "./theme-presets.ts"
 
 const base = (registry.items.find((item) => item.name === "theme") as unknown as { cssVars: BaseTokens }).cssVars
 
@@ -26,6 +26,7 @@ test("each preset scale has twelve steps, darkening, with its key at step 9", ()
       assert.equal(steps.length, STEPS)
       assert.deepEqual(steps[8], scale.key)
       for (let i = 9; i < STEPS; i++) assert.ok(steps[i].l < steps[i - 1].l, `${scale.id} ${i + 1}`)
+      assert.equal(keyIndex(presetScale(scale)), 8, `${scale.id} key colour`)
     }
 })
 

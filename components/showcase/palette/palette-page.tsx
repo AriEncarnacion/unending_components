@@ -64,13 +64,13 @@ import {
   referenceCurves,
   scaleFromKey,
   slug,
+  keyIndex,
   STEPS,
   stepRoles,
   toCss,
   toHex,
   wcag,
   WHITE,
-  type KeyColor,
   type Oklch,
   type Scale,
   type Vision,
@@ -80,7 +80,6 @@ import { ContrastMatrix, Curves, UsagePreview } from "./palette-charts"
 import { NearestPair } from "./compare"
 import {
   DeleteButton,
-  DeleteKeyDialog,
   DeleteScaleDialog,
   InlineName,
 } from "./palette-items"
@@ -93,7 +92,6 @@ import {
   type Target,
 } from "./palette-editor"
 import {
-  mapKey,
   mapScale,
   uniqueId,
   usePalette,
@@ -133,14 +131,13 @@ function stepLabel(color: Oklch, mode: LabelMode, vision: Vision) {
 }
 
 function exportText(state: PaletteState, format: "css" | "tailwind" | "json") {
-  const { scales, keys } = state
+  const { scales } = state
   if (format === "json") {
     const out: Record<string, Record<string, string> | string> = {}
     for (const scale of scales)
       out[slug(scale.name)] = Object.fromEntries(
         scale.steps.map((c, i) => [String(i + 1), toHex(c)])
       )
-    for (const key of keys) out[slug(key.name)] = toHex(key.color)
     return JSON.stringify(out, null, 2)
   }
   const prefix = format === "tailwind" ? "--color-" : "--"
@@ -151,14 +148,6 @@ function exportText(state: PaletteState, format: "css" | "tailwind" | "json") {
         `  ${prefix}${slug(scale.name)}-${i + 1}: ${toCss(c)}; /* ${toHex(c)} */`
     ),
   ])
-  if (keys.length)
-    lines.push(
-      "  /* Key colours */",
-      ...keys.map(
-        (k) =>
-          `  ${prefix}${slug(k.name)}: ${toCss(k.color)}; /* ${toHex(k.color)} */`
-      )
-    )
   if (format === "tailwind")
     return [
       "/* Add to app/globals.css. Gives you bg-jade-9, text-jade-12, border-aqua-7 and so on. */",
@@ -321,51 +310,66 @@ function NearestHint({ color, scales }: { color: Oklch; scales: Scale[] }) {
 }
 
 function KeyCard({
-  item,
-  scales,
+  scale,
   vision,
   selected,
   onSelect,
   onRename,
   onDelete,
 }: {
-  item: KeyColor
-  scales: Scale[]
+  scale: Scale
   vision: Vision
   selected: boolean
   onSelect: () => void
   onRename: (name: string) => void
   onDelete: () => void
 }) {
+  const index = keyIndex(scale)
+  const color = scale.steps[index]
   return (
     <div className="group/key flex min-w-0 flex-col gap-2">
       <button
         type="button"
         onClick={onSelect}
         aria-pressed={selected}
-        aria-label={`Edit ${item.name}`}
+        aria-label={`Edit ${scale.name} ${index + 1}, its key colour`}
         className={cn(
           "h-24 rounded-xl border transition-shadow outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
           selected &&
             "ring-2 ring-foreground ring-offset-2 ring-offset-background"
         )}
-        style={{ background: paint(item.color, vision) }}
+        style={{ background: paint(color, vision) }}
       />
       <div className="flex items-start gap-1">
-        <DeleteButton name={item.name} onClick={onDelete} className="mt-0.5 text-base" />
+        <DeleteButton name={scale.name} onClick={onDelete} className="mt-0.5 text-base" />
         <div className="flex min-w-0 flex-1 flex-col">
           <InlineName
-            value={item.name}
-            noun="key colour"
+            value={scale.name}
+            noun="scale"
             onRename={onRename}
             className="font-heading text-base leading-snug font-medium text-balance"
           />
           <span className="font-mono text-xs text-muted-foreground">
-            {toHex(item.color)}
+            {toHex(color)}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            Step {index + 1}
           </span>
         </div>
       </div>
-      <NearestHint color={item.color} scales={scales} />
+      <div className="grid h-3 grid-cols-12 gap-px" aria-hidden>
+        {scale.steps.map((step, i) => (
+          <span
+            key={i}
+            className={cn(
+              "rounded-[2px]",
+              i === index &&
+                "ring-1 ring-foreground ring-offset-1 ring-offset-background"
+            )}
+            style={{ background: paint(step, vision) }}
+          />
+        ))}
+      </div>
     </div>
   )
 }
@@ -697,7 +701,6 @@ export function PalettePage() {
   )
 
   const [deletingScale, setDeletingScale] = React.useState<Scale | null>(null)
-  const [deletingKey, setDeletingKey] = React.useState<KeyColor | null>(null)
   const reference = React.useMemo(
     () => referenceCurves(state.scales),
     [state.scales]
@@ -713,14 +716,6 @@ export function PalettePage() {
   }
   const renameScale = (id: string, name: string) =>
     update((s) => mapScale(s, id, (sc) => ({ ...sc, name })))
-  const renameKey = (id: string, name: string) =>
-    update((s) => mapKey(s, id, (k) => ({ ...k, name })))
-  const deleteKey = (item: KeyColor) => {
-    update((s) => ({ ...s, keys: s.keys.filter((k) => k.id !== item.id) }), {
-      title: `Deleted key ${item.name}`,
-    })
-    if (target?.kind === "key" && target.id === item.id) setTarget(null)
-  }
 
   if (!api.restored)
     return (
@@ -844,19 +839,24 @@ export function PalettePage() {
         <Section
           id="keys"
           title="Key colours"
-          description="The named colours the palette grows from, with your live theme tokens beside them. Under each one, its colour sits beside the nearest step in the scales."
+          description="Each scale grows from one key colour, a step in that scale. Delete a scale and its key colour goes with it. Your live theme tokens sit beside them."
         >
           <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
-            {state.keys.map((item) => (
+            {state.scales.map((scale) => (
               <KeyCard
-                key={item.id}
-                item={item}
-                scales={state.scales}
+                key={scale.id}
+                scale={scale}
                 vision={vision}
-                selected={target?.kind === "key" && target.id === item.id}
-                onSelect={() => select({ kind: "key", id: item.id })}
-                onRename={(name) => renameKey(item.id, name)}
-                onDelete={() => setDeletingKey(item)}
+                selected={
+                  target?.kind === "step" &&
+                  target.scale === scale.id &&
+                  target.step === keyIndex(scale)
+                }
+                onSelect={() =>
+                  select({ kind: "step", scale: scale.id, step: keyIndex(scale) })
+                }
+                onRename={(name) => renameScale(scale.id, name)}
+                onDelete={() => setDeletingScale(scale)}
               />
             ))}
           </div>
@@ -908,11 +908,6 @@ export function PalettePage() {
               if (target?.kind === "step" && target.scale === deletingScale?.id)
                 setTarget(null)
             }}
-          />
-          <DeleteKeyDialog
-            item={deletingKey}
-            onOpenChange={(open) => !open && setDeletingKey(null)}
-            onDelete={deleteKey}
           />
         </Section>
 

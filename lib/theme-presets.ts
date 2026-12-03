@@ -1,5 +1,5 @@
 import { paletteRef, parsePaletteRef, type SystemFile } from "./design-systems/schema.ts"
-import { clampToGamut, STEPS, wcag, type KeyColor, type Oklch, type Scale } from "./palette.ts"
+import { clampToGamut, STEPS, wcag, type Oklch, type Scale } from "./palette.ts"
 
 type Palette = SystemFile["palette"]
 type Scheme = "light" | "dark"
@@ -241,11 +241,7 @@ function tokensFor(roles: Roles, scheme: Scheme, scales: Scale[]): Record<string
 
 export function presetPalette(preset: Preset, base: Palette): Palette {
   const added = preset.scales.map(presetScale)
-  const keys: KeyColor[] = preset.scales.map((s) => ({ id: s.id, name: s.name, color: s.key, original: s.key }))
-  return {
-    scales: [...added, ...base.scales.filter((s) => !added.some((a) => a.id === s.id))],
-    keys: [...keys, ...base.keys.filter((k) => !keys.some((a) => a.id === k.id))],
-  }
+  return { scales: [...added, ...base.scales.filter((s) => !added.some((a) => a.id === s.id))] }
 }
 
 export function applyPreset(preset: Preset, system: SystemFile): SystemFile {

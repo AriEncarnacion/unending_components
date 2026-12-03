@@ -3,9 +3,9 @@
 import * as React from "react"
 
 import { stockPalette, useDesignSystems, type StepOptions } from "@/components/showcase/design-systems/provider"
-import type { KeyColor, Scale } from "@/lib/palette"
+import type { Scale } from "@/lib/palette"
 
-export type PaletteState = { scales: Scale[]; keys: KeyColor[] }
+export type PaletteState = { scales: Scale[] }
 
 export function usePalette() {
   const ds = useDesignSystems()
@@ -37,10 +37,6 @@ export type PaletteApi = ReturnType<typeof usePalette>
 
 export function mapScale(state: PaletteState, id: string, fn: (scale: Scale) => Scale): PaletteState {
   return { ...state, scales: state.scales.map((scale) => (scale.id === id ? fn(scale) : scale)) }
-}
-
-export function mapKey(state: PaletteState, id: string, fn: (key: KeyColor) => KeyColor): PaletteState {
-  return { ...state, keys: state.keys.map((key) => (key.id === id ? fn(key) : key)) }
 }
 
 export function uniqueId(base: string, taken: string[]) {

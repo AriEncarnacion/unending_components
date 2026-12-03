@@ -35,7 +35,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { clearLegacyOverrides, readLegacyOverrides, toStored, type FontOption } from "@/components/showcase/token-overrides"
-import { semanticScales, type KeyColor, type Scale } from "@/lib/palette"
+import { semanticScales, type Scale } from "@/lib/palette"
 
 import { describeChanges } from "./changes"
 import { useDesignSystems } from "./provider"
@@ -249,7 +249,7 @@ export function MigrationDialog({ fonts, onCreated }: { fonts: FontOption[]; onC
 
   const migrate = () => {
     const overrides = readLegacyOverrides() ?? { light: {}, dark: {}, theme: {} }
-    let palette: { version?: number; scales: Scale[]; keys: KeyColor[] } | null = null
+    let palette: { version?: number; scales: Scale[] } | null = null
     try {
       palette = JSON.parse(localStorage.getItem("unending:palette") ?? "null")
     } catch {}
@@ -258,13 +258,13 @@ export function MigrationDialog({ fonts, onCreated }: { fonts: FontOption[]; onC
       kind: "stock",
       build: (system) => {
         let next = system
-        if (palette?.scales && palette.keys) {
+        if (palette?.scales) {
           let scales = palette.scales
           if ((palette.version ?? 1) < 2) {
             const have = new Set(scales.map((s) => s.id))
             scales = [...scales, ...semanticScales.filter((s) => !have.has(s.id))]
           }
-          next = { ...next, palette: { scales, keys: palette.keys } }
+          next = { ...next, palette: { scales } }
         }
         const stored = (scheme: "light" | "dark") =>
           Object.fromEntries(Object.entries(overrides[scheme]).map(([token, value]) => [token, toStored(value, next.palette)]))

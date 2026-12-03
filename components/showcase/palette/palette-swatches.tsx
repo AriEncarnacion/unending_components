@@ -17,7 +17,6 @@ export function PaletteSwatches({ token, scheme }: { token: string; scheme: "lig
     linked ? ref === paletteRef(linked.scale, linked.step) : !!current && deltaE(c, current) < 0.3
   const set = (c: Oklch, ref?: string) => tokens.setColor(scheme, token, ref ?? toStored(toCss(c), state))
   const scales = state.scales
-  const keys = state.keys
   const swatch = (c: Oklch, name: string, ref?: string) => (
     <button
       key={name}
@@ -45,12 +44,6 @@ export function PaletteSwatches({ token, scheme }: { token: string; scheme: "lig
             <div className="grid grid-cols-12 gap-0.5">{scale.steps.map((c, i) => swatch(c, `${scale.name} ${i + 1}`, paletteRef(scale.id, i + 1)))}</div>
           </div>
         ))}
-        {keys.length ? (
-          <div className="grid grid-cols-[3.75rem_minmax(0,1fr)] items-center gap-1.5">
-            <span className="text-xs text-muted-foreground">Keys</span>
-            <div className="grid grid-cols-12 gap-0.5">{keys.map((k) => swatch(k.color, k.name))}</div>
-          </div>
-        ) : null}
       </div>
     </div>
   )

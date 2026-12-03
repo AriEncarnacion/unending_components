@@ -1,4 +1,4 @@
-import { STEPS, type KeyColor, type Scale } from "../palette.ts"
+import { STEPS, type Scale } from "../palette.ts"
 import { fontById } from "./fonts.ts"
 import { toRem } from "./type-scale.ts"
 
@@ -54,7 +54,7 @@ export type SystemFile = {
     dark: Record<TokenName, string>
     theme: Partial<Record<ThemeVar, string>>
   }
-  palette: { scales: Scale[]; keys: KeyColor[] }
+  palette: { scales: Scale[] }
 }
 
 export type EntryTuningFile = {
@@ -174,6 +174,10 @@ export function stable<T>(value: T): T {
   return value
 }
 
+export function scalesOnly(system: SystemFile): SystemFile {
+  return { ...system, palette: { scales: system.palette.scales } }
+}
+
 export function serialize(value: unknown) {
   return (
     (JSON.stringify(stable(value), null, 2) ?? "undefined").replace(
@@ -260,8 +264,6 @@ export function validate(
     if (scale.steps.some((step) => ![step.l, step.c, step.h].every(Number.isFinite)))
       sys(`scale "${scale.id}" has a step that isn't three numbers`)
   }
-  for (const key of system.palette.keys)
-    if (!namePattern.test(key.name)) sys(`key colour "${key.id}" name must be one line of at most 40 plain characters`)
 
   const checkPaletteRef = (report: (message: string) => void, token: string, value: string) => {
     const ref = parsePaletteRef(value)

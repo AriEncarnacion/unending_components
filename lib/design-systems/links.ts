@@ -9,7 +9,6 @@ import {
   scaleFromKey,
   slug,
   toCss,
-  type KeyColor,
   type Oklch,
   type Scale,
 } from "../palette.ts"
@@ -356,22 +355,9 @@ export function addScale(
   name = colorName(color)
 ): SystemFile {
   const scale = newScale(system.palette, color, name)
-  const { id, name: finalName } = scale
-  const keyIds = new Set(system.palette.keys.map((key) => key.id))
-  let keyId = id
-  for (let n = 2; keyIds.has(keyId); n++) keyId = `${id}-${n}`
-  const key: KeyColor = {
-    id: keyId,
-    name: finalName,
-    color,
-    original: color,
-  }
-  const palette = {
-    scales: [...system.palette.scales, scale],
-    keys: [...system.palette.keys, key],
-  }
+  const palette = { scales: [...system.palette.scales, scale] }
   return snap({ ...system, palette }, slots, {
-    scale: id,
+    scale: scale.id,
     step: scale.generator!.index + 1,
   })
 }
@@ -428,7 +414,6 @@ export function paletteFromStock(base: BaseTokens): Palette {
     semantic: true,
   }
   const scales: Scale[] = [neutral]
-  const keys: KeyColor[] = []
   for (const status of statusScales) {
     const color = parseColor(base.light[status.token] ?? "")
     if (!color) continue
@@ -438,14 +423,8 @@ export function paletteFromStock(base: BaseTokens): Palette {
         hueShift: status.hueShift,
       })
     )
-    keys.push({
-      id: status.id,
-      name: status.name,
-      color,
-      original: color,
-    })
   }
-  return { scales, keys }
+  return { scales }
 }
 
 export type Member = { slot: TokenSlot; color: Oklch; stored: boolean }
@@ -737,13 +716,7 @@ export function rebuildPalette(
 ): Working {
   const { system } = working
   const scales = previewScales(working, proposals)
-  const keys: KeyColor[] = proposals.map((proposal) => ({
-    id: proposal.id,
-    name: proposal.name,
-    color: proposal.key,
-    original: proposal.key,
-  }))
-  const palette = { scales, keys }
+  const palette = { scales }
   const relink = (values: Record<string, string>) =>
     Object.fromEntries(
       Object.entries(values).map(([token, value]) => {

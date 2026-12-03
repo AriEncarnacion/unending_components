@@ -1,4 +1,4 @@
-import type { KeyColor, Scale } from "../palette.ts"
+import type { Scale } from "../palette.ts"
 import type { EntryTuningFile, Working } from "./schema.ts"
 
 export const HISTORY_LIMIT = 100
@@ -88,23 +88,6 @@ function scaleChanges(before: Scale[], after: Scale[]): Change[] {
   return changes
 }
 
-function keyChanges(before: KeyColor[], after: KeyColor[]): Change[] {
-  if (before === after) return []
-  const changes: Change[] = []
-  const old = byId(before)
-  const next = byId(after)
-  for (const key of after) {
-    const prior = old.get(key.id)
-    if (!prior) changes.push({ area: "palette", item: `Key ${key.name}`, title: `Added key ${key.name}` })
-    else if (prior.name !== key.name)
-      changes.push({ area: "palette", item: `Key ${prior.name} name`, title: `Renamed key ${prior.name} to ${key.name}` })
-    else if (!equal(prior.color, key.color))
-      changes.push({ area: "palette", item: `Key ${key.name}`, title: `Changed key ${key.name}` })
-  }
-  for (const key of before) if (!next.has(key.id)) changes.push({ area: "palette", item: `Key ${key.name}`, title: `Deleted key ${key.name}` })
-  return changes
-}
-
 function tokenChanges(before: Working["system"]["tokens"], after: Working["system"]["tokens"]): Change[] {
   if (before === after) return []
   const changes: Change[] = []
@@ -143,7 +126,6 @@ export function describe(before: Working, after: Working, title?: string): StepL
     changes.push({ area: "system", item: "Name", title: `Renamed to ${after.system.name}` })
   changes.push(
     ...scaleChanges(before.system.palette.scales, after.system.palette.scales),
-    ...keyChanges(before.system.palette.keys, after.system.palette.keys),
     ...tokenChanges(before.system.tokens, after.system.tokens),
     ...entryChanges(before.entries, after.entries)
   )

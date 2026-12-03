@@ -11,6 +11,7 @@ import {
   idPattern,
   isEmptyTuning,
   reservedSystemIds,
+  scalesOnly,
   STOCK_ID,
   type Committed,
   type Draft,
@@ -142,7 +143,7 @@ function readDrafts(): Record<string, Draft> {
       const key = localStorage.key(i)
       if (!key?.startsWith(DRAFT_PREFIX)) continue
       const draft = JSON.parse(localStorage.getItem(key) ?? "null") as Draft | null
-      if (draft?.version === 1 && draft.system?.id) drafts[draft.system.id] = draft
+      if (draft?.version === 1 && draft.system?.id) drafts[draft.system.id] = { ...draft, system: scalesOnly(draft.system) }
     }
   } catch {}
   return drafts

@@ -4,6 +4,7 @@ import path from "node:path"
 
 import {
   idPattern,
+  scalesOnly,
   isEmptyTuning,
   serialize,
   type Committed,
@@ -49,8 +50,8 @@ export async function readCommitted(): Promise<Committed[]> {
         entries[tuning.entry] = tuning
       }
     }
-    const working = { system, entries }
-    systems.push({ ...working, proposals, hash: hashOf(working) })
+    const hash = hashOf({ system, entries })
+    systems.push({ system: scalesOnly(system), entries, proposals, hash })
   }
   return systems
 }
