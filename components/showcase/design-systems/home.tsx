@@ -142,7 +142,7 @@ function Thumbnail({
       ?.family ?? `var(--font-${role})`
   const radius =
     working.system.tokens.theme["--radius"] ?? baseTokens.light.radius
-  const shown = working.system.palette.scales.filter((s) => !s.hidden)
+  const shown = working.system.palette.scales
   const brand = shown.filter((s) => !s.semantic)
   const scales = (brand.length ? brand : shown).slice(0, 5)
   return (

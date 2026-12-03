@@ -5,8 +5,6 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   CopyPlusIcon,
-  EyeIcon,
-  EyeOffIcon,
   RotateCcwIcon,
   SparklesIcon,
   Trash2Icon,
@@ -38,7 +36,6 @@ import {
   generate,
   parseColor,
   scaleFromKey,
-  seedKeys,
   seedScales,
   slug,
   smooth,
@@ -59,9 +56,10 @@ import { copy, OklchControl } from "./oklch-control"
 import { CompareSwatches } from "./compare"
 import { TokenLinkStatus, useTokenLink } from "./token-link"
 import { useDesignSystems } from "@/components/showcase/design-systems/provider"
-import { paletteRef, safeScaleId, scaleReferences } from "@/lib/design-systems/schema"
+import { paletteRef, safeScaleId } from "@/lib/design-systems/schema"
 import { LINK_DISTANCE, nearestStep, slotKey, slotName, slotsLinkedTo } from "@/lib/design-systems/links"
 
+import { DeleteKeyDialog, DeleteScaleDialog } from "./palette-items"
 import { mapKey, mapScale, uniqueId, type PaletteApi, type PaletteState } from "./use-palette"
 
 export type ThemeToken = "background" | "primary" | "foreground"
@@ -87,7 +85,6 @@ export function useScheme(): "light" | "dark" {
 
 export function nearestSteps(color: Oklch, scales: Scale[], count = 3) {
   return scales
-    .filter((scale) => !scale.hidden)
     .flatMap((scale) => scale.steps.map((step, i) => ({ scale, i, step, delta: deltaE(color, step) })))
     .sort((a, b) => a.delta - b.delta)
     .slice(0, count)
@@ -144,7 +141,7 @@ function NearestList({
   action: string
 }) {
   const nearest = nearestSteps(color, scales)
-  if (!nearest.length) return <p className="text-xs text-muted-foreground">No visible scales.</p>
+  if (!nearest.length) return <p className="text-xs text-muted-foreground">No scales.</p>
   return (
     <ul className="flex flex-col gap-1">
       {nearest.map(({ scale, i, step }) => (
@@ -246,7 +243,7 @@ function GeneratorControls({ scale, api, reference }: { scale: Scale; api: Palet
   return (
     <>
       <p className="text-xs text-muted-foreground">
-        Moving any of these rebuilds all 12 steps from the key colour, on the lightness and chroma curves of the visible scales.
+        Moving any of these rebuilds all 12 steps from the key colour, on the lightness and chroma curves of the scales.
         Hand edits to steps are replaced; ⌘Z brings them back.
       </p>
       <OklchControl
@@ -304,8 +301,8 @@ function ScaleTools({
   reference: Reference
   onTarget: (target: Target | null) => void
 }) {
-  const ds = useDesignSystems()
   const { update, state } = api
+  const [deleting, setDeleting] = React.useState(false)
   const index = state.scales.findIndex((s) => s.id === scale.id)
   const steps = (fn: (steps: Oklch[]) => Oklch[], mergeKey?: string) =>
     update((s) => mapScale(s, scale.id, (sc) => ({ ...sc, steps: fn(sc.steps) })), mergeKey && `${scale.id}-${mergeKey}`)
@@ -348,19 +345,11 @@ function ScaleTools({
           <Button
             size="sm"
             variant="outline"
-            onClick={() => update((s) => mapScale(s, scale.id, (sc) => ({ ...sc, hidden: !sc.hidden })))}
-          >
-            {scale.hidden ? <EyeIcon data-icon="inline-start" /> : <EyeOffIcon data-icon="inline-start" />}
-            {scale.hidden ? "Show" : "Hide"}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
             onClick={() => {
               const id = uniqueId(`${scale.id}-copy`, state.scales.map((s) => s.id))
               update((s) => {
                 const scales = [...s.scales]
-                scales.splice(index + 1, 0, { ...scale, id, name: `${scale.name} copy`, original: scale.steps, hidden: false })
+                scales.splice(index + 1, 0, { ...scale, id, name: `${scale.name} copy`, original: scale.steps })
                 return { ...s, scales }
               })
               onTarget({ kind: "step", scale: id, step })
@@ -375,7 +364,7 @@ function ScaleTools({
             onClick={() => {
               const seed = seedScales.find((s) => s.id === scale.id)
               update((s) =>
-                mapScale(s, scale.id, (sc) => (seed ? { ...seed, name: sc.name, hidden: sc.hidden } : { ...sc, steps: sc.original }))
+                mapScale(s, scale.id, (sc) => (seed ? { ...seed, name: sc.name } : { ...sc, steps: sc.original }))
               )
             }}
           >
@@ -386,23 +375,17 @@ function ScaleTools({
             size="sm"
             variant="ghost"
             className="text-destructive"
-            onClick={() => {
-              const uses = ds.active ? scaleReferences(ds.active, scale.id) : []
-              if (uses.length) {
-                toast.error(`${scale.name} is in use`, {
-                  description: `Point these at another colour first: ${uses.slice(0, 6).join(", ")}${uses.length > 6 ? `, and ${uses.length - 6} more` : ""}.`,
-                })
-                return
-              }
-              update((s) => ({ ...s, scales: s.scales.filter((sc) => sc.id !== scale.id) }))
-              onTarget(null)
-              toast(`Deleted ${scale.name}`, { action: { label: "Undo", onClick: api.undo } })
-            }}
+            onClick={() => setDeleting(true)}
           >
             <Trash2Icon data-icon="inline-start" />
             Delete
           </Button>
         </div>
+        <DeleteScaleDialog
+          scale={deleting ? scale : null}
+          onOpenChange={setDeleting}
+          onDeleted={() => onTarget(null)}
+        />
       </InspectorSection>
 
       <InspectorSection title="Adjust the whole scale" defaultOpen>
@@ -417,7 +400,7 @@ function ScaleTools({
           <Button
             size="sm"
             variant="outline"
-            title="Set each step's lightness to the mean of the visible scales at that step"
+            title="Set each step's lightness to the mean of the scales at that step"
             onClick={() => steps((list) => list.map((c, i) => ({ ...c, l: reference.lightness[i] })))}
           >
             Match lightness
@@ -609,6 +592,7 @@ function KeyEditor({
   onTarget: (target: Target | null) => void
 }) {
   const { state, update } = api
+  const [deleting, setDeleting] = React.useState(false)
   const key = state.keys.find((k) => k.id === id)!
   const set = (next: Oklch, channel?: string) => update((s) => mapKey(s, id, (k) => ({ ...k, color: next })), `key-${id}-${channel}`)
   return (
@@ -637,10 +621,6 @@ function KeyEditor({
             <SparklesIcon data-icon="inline-start" />
             Make a scale
           </Button>
-          <Button size="sm" variant="outline" onClick={() => update((s) => mapKey(s, id, (k) => ({ ...k, hidden: !k.hidden })))}>
-            {key.hidden ? <EyeIcon data-icon="inline-start" /> : <EyeOffIcon data-icon="inline-start" />}
-            {key.hidden ? "Show" : "Hide"}
-          </Button>
           <Button
             size="sm"
             variant="outline"
@@ -650,21 +630,19 @@ function KeyEditor({
             <RotateCcwIcon data-icon="inline-start" />
             Reset
           </Button>
-          {!seedKeys.some((k) => k.id === id) ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-destructive"
-              onClick={() => {
-                update((s) => ({ ...s, keys: s.keys.filter((k) => k.id !== id) }))
-                onTarget(null)
-              }}
-            >
-              <Trash2Icon data-icon="inline-start" />
-              Delete
-            </Button>
-          ) : null}
+          <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setDeleting(true)}>
+            <Trash2Icon data-icon="inline-start" />
+            Delete
+          </Button>
         </div>
+        <DeleteKeyDialog
+          item={deleting ? key : null}
+          onOpenChange={setDeleting}
+          onDelete={(item) => {
+            update((s) => ({ ...s, keys: s.keys.filter((k) => k.id !== item.id) }), { title: `Deleted key ${item.name}` })
+            onTarget(null)
+          }}
+        />
       </InspectorSection>
       <InspectorSection title="Nearest steps">
         <NearestList

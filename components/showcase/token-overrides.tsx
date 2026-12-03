@@ -81,7 +81,7 @@ export function toStored(value: string, palette: Palette): string {
   if (value.includes("/")) return value
   const color = parseColor(value)
   if (!color) return value
-  for (const scale of [...palette.scales].sort((a, b) => Number(a.hidden) - Number(b.hidden))) {
+  for (const scale of palette.scales) {
     const i = scale.steps.findIndex((step) => deltaE(step, color) < LINK_DISTANCE)
     if (i >= 0) return paletteRef(scale.id, i + 1)
   }

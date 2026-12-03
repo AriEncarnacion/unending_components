@@ -70,8 +70,6 @@ function scaleChanges(before: Scale[], after: Scale[]): Change[] {
     if (prior === scale) continue
     if (prior.name !== scale.name)
       changes.push({ area: "palette", item: `${prior.name} name`, title: `Renamed ${prior.name} to ${scale.name}` })
-    if (prior.hidden !== scale.hidden)
-      changes.push({ area: "palette", item: scale.name, title: `${scale.hidden ? "Hid" : "Showed"} ${scale.name}` })
     const rebuilt = !equal(prior.generator, scale.generator)
     scale.steps.forEach((step, i) => {
       if (equal(prior.steps[i], step)) return
@@ -100,8 +98,6 @@ function keyChanges(before: KeyColor[], after: KeyColor[]): Change[] {
     if (!prior) changes.push({ area: "palette", item: `Key ${key.name}`, title: `Added key ${key.name}` })
     else if (prior.name !== key.name)
       changes.push({ area: "palette", item: `Key ${prior.name} name`, title: `Renamed key ${prior.name} to ${key.name}` })
-    else if (prior.hidden !== key.hidden)
-      changes.push({ area: "palette", item: `Key ${key.name}`, title: `${key.hidden ? "Hid" : "Showed"} key ${key.name}` })
     else if (!equal(prior.color, key.color))
       changes.push({ area: "palette", item: `Key ${key.name}`, title: `Changed key ${key.name}` })
   }

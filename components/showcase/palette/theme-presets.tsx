@@ -169,8 +169,8 @@ export function PaletteSwatches({ token, scheme }: { token: string; scheme: "lig
   const match = (c: Oklch, ref?: string) =>
     linked ? ref === paletteRef(linked.scale, linked.step) : !!current && deltaE(c, current) < 0.3
   const set = (c: Oklch, ref?: string) => tokens.setColor(scheme, token, ref ?? toStored(toCss(c), state))
-  const scales = state.scales.filter((s) => !s.hidden)
-  const keys = state.keys.filter((k) => !k.hidden)
+  const scales = state.scales
+  const keys = state.keys
   const swatch = (c: Oklch, name: string, ref?: string) => (
     <button
       key={name}
@@ -205,7 +205,6 @@ export function PaletteSwatches({ token, scheme }: { token: string; scheme: "lig
           </div>
         ) : null}
       </div>
-      <p className="text-xs text-muted-foreground">Hidden scales on /palette are left out here.</p>
     </div>
   )
 }

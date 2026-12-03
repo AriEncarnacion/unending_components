@@ -205,7 +205,6 @@ export type Scale = {
   name: string
   steps: Oklch[]
   original: Oklch[]
-  hidden: boolean
   generator?: Generator
   semantic?: boolean
 }
@@ -215,7 +214,6 @@ export type KeyColor = {
   name: string
   color: Oklch
   original: Oklch
-  hidden: boolean
 }
 
 export function referenceCurves(scales: Pick<Scale, "steps">[]) {
@@ -288,12 +286,12 @@ const hexes = (list: string) => list.split(/\s+/).map((hex) => parseHex(hex)!)
 
 function seedScale(id: string, name: string, list: string): Scale {
   const steps = hexes(list)
-  return { id, name, steps, original: steps, hidden: false }
+  return { id, name, steps, original: steps }
 }
 
 function seedKey(id: string, name: string, hex: string): KeyColor {
   const color = parseHex(hex)!
-  return { id, name, color, original: color, hidden: false }
+  return { id, name, color, original: color }
 }
 
 export const seedKeys: KeyColor[] = [
@@ -336,7 +334,7 @@ export function scaleFromKey(
     ...overrides,
   }
   const steps = generate(generator, curves)
-  return { id, name, steps, original: steps, hidden: false, generator, ...(semantic ? { semantic } : {}) }
+  return { id, name, steps, original: steps, generator, ...(semantic ? { semantic } : {}) }
 }
 
 export const semanticScales: Scale[] = [

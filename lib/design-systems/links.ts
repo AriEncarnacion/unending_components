@@ -8,6 +8,7 @@ import {
   referenceCurves,
   scaleFromKey,
   slug,
+  toCss,
   type KeyColor,
   type Oklch,
   type Scale,
@@ -98,9 +99,7 @@ export type Nearest = {
 
 export function nearestStep(palette: Palette, color: Oklch): Nearest | null {
   let best: Nearest | null = null
-  for (const scale of [...palette.scales].sort(
-    (a, b) => Number(a.hidden) - Number(b.hidden)
-  ))
+  for (const scale of palette.scales)
     scale.steps.forEach((step, i) => {
       const distance = deltaE(step, color)
       if (!best || distance < best.distance - 1e-9)
@@ -228,6 +227,67 @@ export function detach(
   return setTokens(system, [slot], css)
 }
 
+export type Relink = { slot: TokenSlot; before: Oklch; to: Nearest | null }
+
+export function scaleDeletion(working: Working, scaleId: string): Relink[] {
+  const scale = working.system.palette.scales.find((s) => s.id === scaleId)
+  if (!scale) return []
+  const rest = {
+    ...working.system.palette,
+    scales: working.system.palette.scales.filter((s) => s.id !== scaleId),
+  }
+  const found: Relink[] = []
+  const scan = (
+    values: Record<string, string>,
+    scheme: Scheme,
+    entry?: string
+  ) => {
+    for (const [token, value] of Object.entries(values)) {
+      const ref = parsePaletteRef(value)
+      const before = ref?.scale === scaleId ? scale.steps[ref.step - 1] : null
+      if (!before) continue
+      found.push(
+        entry
+          ? { slot: { scheme, token, entry }, before, to: nearestStep(rest, before) }
+          : { slot: { scheme, token }, before, to: null }
+      )
+    }
+  }
+  for (const scheme of schemes) {
+    scan(working.system.tokens[scheme], scheme)
+    for (const [entry, tuning] of Object.entries(working.entries))
+      scan(tuning.tokens[scheme], scheme, entry)
+  }
+  return found
+}
+
+export function deleteScale(working: Working, scaleId: string): Working {
+  const relinks = scaleDeletion(working, scaleId)
+  let system: SystemFile = {
+    ...working.system,
+    palette: {
+      ...working.system.palette,
+      scales: working.system.palette.scales.filter((s) => s.id !== scaleId),
+    },
+  }
+  const entries = { ...working.entries }
+  for (const { slot, before, to } of relinks) {
+    if (!slot.entry) {
+      system = setTokens(system, [slot], toCss(before))
+      continue
+    }
+    const tuning = entries[slot.entry]
+    const values = { ...tuning.tokens[slot.scheme] }
+    if (to) values[slot.token] = paletteRef(to.scale, to.step)
+    else delete values[slot.token]
+    entries[slot.entry] = {
+      ...tuning,
+      tokens: { ...tuning.tokens, [slot.scheme]: values },
+    }
+  }
+  return { ...working, system, entries }
+}
+
 const hueNames: [number, string][] = [
   [15, "Red"],
   [55, "Orange"],
@@ -270,7 +330,6 @@ function uniqueName(name: string, taken: Set<string>) {
 const curvesFor = (palette: Palette) => {
   const chromatic = palette.scales.filter(
     (scale) =>
-      !scale.hidden &&
       Math.max(...scale.steps.map((step) => step.c)) >= NEUTRAL_CHROMA
   )
   return chromatic.length ? referenceCurves(chromatic) : defaultCurves
@@ -306,7 +365,6 @@ export function addScale(
     name: finalName,
     color,
     original: color,
-    hidden: false,
   }
   const palette = {
     scales: [...system.palette.scales, scale],
@@ -367,7 +425,6 @@ export function paletteFromStock(base: BaseTokens): Palette {
     name: "Neutral",
     steps: greys,
     original: greys,
-    hidden: false,
     semantic: true,
   }
   const scales: Scale[] = [neutral]
@@ -386,7 +443,6 @@ export function paletteFromStock(base: BaseTokens): Palette {
       name: status.name,
       color,
       original: color,
-      hidden: false,
     })
   }
   return { scales, keys }
@@ -671,7 +727,6 @@ export function scaleFromProposal(
     name: proposal.name,
     steps: placed,
     original: placed,
-    hidden: false,
     ...(proposal.semantic ? { semantic: true } : {}),
   }
 }
@@ -687,7 +742,6 @@ export function rebuildPalette(
     name: proposal.name,
     color: proposal.key,
     original: proposal.key,
-    hidden: false,
   }))
   const palette = { scales, keys }
   const relink = (values: Record<string, string>) =>

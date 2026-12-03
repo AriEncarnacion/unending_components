@@ -134,21 +134,6 @@ export function safeScaleId(base: string) {
   return !semanticScaleIds.includes(id) && reservedScaleIds.includes(id.split("-")[0]) ? `${id}-scale` : id
 }
 
-export function scaleReferences(working: Working, scaleId: string): string[] {
-  const uses: string[] = []
-  const scan = (prefix: string, values: Record<string, string>) => {
-    for (const [token, value] of Object.entries(values))
-      if (parsePaletteRef(value)?.scale === scaleId) uses.push(`${prefix}${token}`)
-  }
-  scan("light ", working.system.tokens.light)
-  scan("dark ", working.system.tokens.dark)
-  for (const [entry, tuning] of Object.entries(working.entries)) {
-    scan(`${entry} light `, tuning.tokens.light)
-    scan(`${entry} dark `, tuning.tokens.dark)
-  }
-  return uses
-}
-
 export function emptyEntryTuning(entry: EntryName): EntryTuningFile {
   return { version: 1, entry, tokens: { light: {}, dark: {}, theme: {} }, knobs: {} }
 }

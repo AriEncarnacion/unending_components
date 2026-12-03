@@ -3,8 +3,6 @@
 import * as React from "react"
 import {
   CopyIcon,
-  EyeIcon,
-  EyeOffIcon,
   PlusIcon,
   RotateCcwIcon,
   SlidersHorizontalIcon,
@@ -29,16 +27,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -60,7 +48,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Toggle } from "@/components/ui/toggle"
 import { useTokens } from "@/components/showcase/token-overrides"
@@ -93,6 +80,12 @@ import {
 
 import { ContrastMatrix, Curves, UsagePreview } from "./palette-charts"
 import { NearestPair } from "./compare"
+import {
+  DeleteButton,
+  DeleteKeyDialog,
+  DeleteScaleDialog,
+  InlineName,
+} from "./palette-items"
 import { OffPaletteBanner, RebuildDialog } from "./link-dialogs"
 import { PresetList } from "./theme-presets"
 import {
@@ -143,13 +136,8 @@ function stepLabel(color: Oklch, mode: LabelMode, vision: Vision) {
   return `${wcag(seen, WHITE).toFixed(1)} / ${wcag(seen, BLACK).toFixed(1)}`
 }
 
-function exportText(
-  state: PaletteState,
-  format: "css" | "tailwind" | "json",
-  includeHidden: boolean
-) {
-  const scales = state.scales.filter((s) => includeHidden || !s.hidden)
-  const keys = state.keys.filter((k) => includeHidden || !k.hidden)
+function exportText(state: PaletteState, format: "css" | "tailwind" | "json") {
+  const { scales, keys } = state
   if (format === "json") {
     const out: Record<string, Record<string, string> | string> = {}
     for (const scale of scales)
@@ -187,7 +175,6 @@ function exportText(
 }
 
 function ExportDialog({ state }: { state: PaletteState }) {
-  const [includeHidden, setIncludeHidden] = React.useState(false)
   const formats = [
     { value: "tailwind", label: "Tailwind @theme" },
     { value: "css", label: "CSS variables" },
@@ -208,16 +195,6 @@ function ExportDialog({ state }: { state: PaletteState }) {
             with “Use in theme”.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex items-center gap-2">
-          <Switch
-            id="export-hidden"
-            checked={includeHidden}
-            onCheckedChange={setIncludeHidden}
-          />
-          <Label htmlFor="export-hidden">
-            Include hidden scales and colours
-          </Label>
-        </div>
         <Tabs defaultValue="tailwind" className="min-w-0">
           <TabsList>
             {formats.map((f) => (
@@ -227,7 +204,7 @@ function ExportDialog({ state }: { state: PaletteState }) {
             ))}
           </TabsList>
           {formats.map((f) => {
-            const text = exportText(state, f.value, includeHidden)
+            const text = exportText(state, f.value)
             return (
               <TabsContent key={f.value} value={f.value}>
                 <CodeBlock size="sm">
@@ -285,7 +262,7 @@ function AddScale({
       <PopoverContent align="end" className="w-72">
         <form onSubmit={submit} className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">
-            Builds 12 steps around a key colour on the curves of the visible
+            Builds 12 steps around a key colour on the curves of the
             scales.
           </p>
           <div className="flex flex-col gap-1.5">
@@ -353,14 +330,16 @@ function KeyCard({
   vision,
   selected,
   onSelect,
-  onToggle,
+  onRename,
+  onDelete,
 }: {
   item: KeyColor
   scales: Scale[]
   vision: Vision
   selected: boolean
   onSelect: () => void
-  onToggle: () => void
+  onRename: (name: string) => void
+  onDelete: () => void
 }) {
   return (
     <div className="group/key flex min-w-0 flex-col gap-2">
@@ -376,23 +355,19 @@ function KeyCard({
         )}
         style={{ background: paint(item.color, vision) }}
       />
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-col">
-          <span className="font-heading text-base leading-snug font-medium text-balance">
-            {item.name}
-          </span>
+      <div className="flex items-start gap-1">
+        <DeleteButton name={item.name} onClick={onDelete} className="mt-0.5" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <InlineName
+            value={item.name}
+            noun="key colour"
+            onRename={onRename}
+            className="font-heading text-base leading-snug font-medium text-balance"
+          />
           <span className="font-mono text-xs text-muted-foreground">
             {toHex(item.color)}
           </span>
         </div>
-        <Button
-          size="icon-xs"
-          variant="ghost"
-          aria-label={`Hide ${item.name}`}
-          onClick={onToggle}
-        >
-          <EyeOffIcon />
-        </Button>
       </div>
       <NearestHint color={item.color} scales={scales} />
     </div>
@@ -480,7 +455,8 @@ function ScaleGrid({
   scales,
   target,
   onTarget,
-  onToggle,
+  onRename,
+  onDelete,
   label,
   vision,
   showRoles,
@@ -491,7 +467,8 @@ function ScaleGrid({
   scales: Scale[]
   target: Target | null
   onTarget: (target: Target) => void
-  onToggle: (id: string) => void
+  onRename: (id: string, name: string) => void
+  onDelete: (scale: Scale) => void
   label: LabelMode
   vision: Vision
   showRoles: boolean
@@ -588,33 +565,16 @@ function ScaleGrid({
                 className="sticky left-0 z-20 -ml-3 flex min-w-0 items-center gap-1 bg-background pr-1 pl-3 text-foreground"
                 style={ink}
               >
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={`Hide ${scale.name}`}
-                  className="shrink-0 opacity-60 hover:opacity-100"
-                  onClick={() => onToggle(scale.id)}
-                >
-                  <EyeOffIcon />
-                </Button>
-                <button
-                  type="button"
-                  className="line-clamp-2 min-w-0 rounded text-left text-sm leading-tight font-medium break-words outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                  onClick={() =>
-                    onTarget({
-                      kind: "step",
-                      scale: scale.id,
-                      step: target?.kind === "step" ? target.step : 8,
-                    })
-                  }
-                >
-                  {scale.name}
-                  {scale.generator ? (
-                    <span className="ml-1 text-[0.6rem] font-normal opacity-60">
-                      gen
-                    </span>
-                  ) : null}
-                </button>
+                <DeleteButton
+                  name={scale.name}
+                  onClick={() => onDelete(scale)}
+                />
+                <InlineName
+                  value={scale.name}
+                  noun="scale"
+                  onRename={(name) => onRename(scale.id, name)}
+                  className="line-clamp-2 text-sm leading-tight font-medium"
+                />
               </div>
               {scale.steps.map((color, step) => {
                 const selected =
@@ -748,34 +708,31 @@ export function PalettePage() {
     () => true
   )
 
-  const visible = state.scales.filter((s) => !s.hidden)
-  const hiddenScales = state.scales.filter((s) => s.hidden)
-  const visibleKeys = state.keys.filter((k) => !k.hidden)
-  const hiddenKeys = state.keys.filter((k) => k.hidden)
-  const reference = React.useMemo(() => {
-    const shown = state.scales.filter((s) => !s.hidden)
-    return referenceCurves(shown.length ? shown : state.scales)
-  }, [state.scales])
+  const [deletingScale, setDeletingScale] = React.useState<Scale | null>(null)
+  const [deletingKey, setDeletingKey] = React.useState<KeyColor | null>(null)
+  const reference = React.useMemo(
+    () => referenceCurves(state.scales),
+    [state.scales]
+  )
   const activeScale =
     (target?.kind === "step" &&
       state.scales.find((s) => s.id === target.scale)) ||
-    visible[0] ||
     state.scales[0]
 
   const select = (next: Target | null) => {
     setTarget(next)
     if (next && !wide) setSheetOpen(true)
   }
-  const toggleScale = (id: string) =>
-    update((s) => mapScale(s, id, (sc) => ({ ...sc, hidden: !sc.hidden })))
-  const toggleKey = (id: string) =>
-    update((s) => mapKey(s, id, (k) => ({ ...k, hidden: !k.hidden })))
-  const setAll = (hidden: boolean) =>
-    update((s) => ({
-      ...s,
-      scales: s.scales.map((sc) => ({ ...sc, hidden })),
-      keys: s.keys.map((k) => ({ ...k, hidden })),
-    }))
+  const renameScale = (id: string, name: string) =>
+    update((s) => mapScale(s, id, (sc) => ({ ...sc, name })))
+  const renameKey = (id: string, name: string) =>
+    update((s) => mapKey(s, id, (k) => ({ ...k, name })))
+  const deleteKey = (item: KeyColor) => {
+    update((s) => ({ ...s, keys: s.keys.filter((k) => k.id !== item.id) }), {
+      title: `Deleted key ${item.name}`,
+    })
+    if (target?.kind === "key" && target.id === item.id) setTarget(null)
+  }
 
   if (!api.restored)
     return (
@@ -885,57 +842,6 @@ export function PalettePage() {
             >
               Show originals
             </Toggle>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={<Button size="sm" variant="outline" />}
-              >
-                <EyeIcon data-icon="inline-start" />
-                Visible {visible.length + visibleKeys.length}/
-                {state.scales.length + state.keys.length}
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-60">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Scales</DropdownMenuLabel>
-                  {state.scales.map((scale) => (
-                    <DropdownMenuCheckboxItem
-                      key={scale.id}
-                      checked={!scale.hidden}
-                      onCheckedChange={() => toggleScale(scale.id)}
-                    >
-                      <span
-                        className="size-3 rounded-sm border"
-                        style={{ background: toCss(scale.steps[8]) }}
-                      />
-                      {scale.name}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Key colours</DropdownMenuLabel>
-                  {state.keys.map((key) => (
-                    <DropdownMenuCheckboxItem
-                      key={key.id}
-                      checked={!key.hidden}
-                      onCheckedChange={() => toggleKey(key.id)}
-                    >
-                      <span
-                        className="size-3 rounded-sm border"
-                        style={{ background: toCss(key.color) }}
-                      />
-                      {key.name}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setAll(false)}>
-                  Show all
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setAll(true)}>
-                  Hide all
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
             <AddScale
               api={api}
               reference={reference}
@@ -965,10 +871,10 @@ export function PalettePage() {
         <Section
           id="keys"
           title="Key colours"
-          description="The named colours the palette grows from, with your live theme tokens beside them. Under each one, its colour sits beside the nearest step in the visible scales."
+          description="The named colours the palette grows from, with your live theme tokens beside them. Under each one, its colour sits beside the nearest step in the scales."
         >
           <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
-            {visibleKeys.map((item) => (
+            {state.keys.map((item) => (
               <KeyCard
                 key={item.id}
                 item={item}
@@ -976,13 +882,11 @@ export function PalettePage() {
                 vision={vision}
                 selected={target?.kind === "key" && target.id === item.id}
                 onSelect={() => select({ kind: "key", id: item.id })}
-                onToggle={() => toggleKey(item.id)}
+                onRename={(name) => renameKey(item.id, name)}
+                onDelete={() => setDeletingKey(item)}
               />
             ))}
           </div>
-          {hiddenKeys.length ? (
-            <HiddenLine items={hiddenKeys} onShow={toggleKey} noun="colours" />
-          ) : null}
           <div className="flex flex-col gap-3">
             <h3 className="text-sm font-medium">In the theme now</h3>
             <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
@@ -1006,12 +910,13 @@ export function PalettePage() {
           title="Scales"
           description="Twelve steps per colour, light to dark. Click a step to edit it; arrow keys move around the grid. A strip under a step shows where it started."
         >
-          {visible.length ? (
+          {state.scales.length ? (
             <ScaleGrid
-              scales={visible}
+              scales={state.scales}
               target={target}
               onTarget={select}
-              onToggle={toggleScale}
+              onRename={renameScale}
+              onDelete={setDeletingScale}
               label={label}
               vision={vision}
               showRoles={showRoles}
@@ -1021,16 +926,22 @@ export function PalettePage() {
             />
           ) : (
             <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-              Every scale is hidden.
+              No scales yet. Add one, or rebuild the palette from your tokens.
             </p>
           )}
-          {hiddenScales.length ? (
-            <HiddenLine
-              items={hiddenScales}
-              onShow={toggleScale}
-              noun="scales"
-            />
-          ) : null}
+          <DeleteScaleDialog
+            scale={deletingScale}
+            onOpenChange={(open) => !open && setDeletingScale(null)}
+            onDeleted={() => {
+              if (target?.kind === "step" && target.scale === deletingScale?.id)
+                setTarget(null)
+            }}
+          />
+          <DeleteKeyDialog
+            item={deletingKey}
+            onOpenChange={(open) => !open && setDeletingKey(null)}
+            onDelete={deleteKey}
+          />
         </Section>
 
         <Section
@@ -1044,7 +955,7 @@ export function PalettePage() {
         <Section
           id="analyse"
           title="Grade"
-          description={`Curves across the visible scales, and contrast and usage for ${activeScale?.name ?? "the selected scale"}.`}
+          description={`Curves across the scales, and contrast and usage for ${activeScale?.name ?? "the selected scale"}.`}
         >
           <Tabs defaultValue="curves" className="min-w-0 gap-4">
             <TabsList>
@@ -1054,7 +965,7 @@ export function PalettePage() {
             </TabsList>
             <TabsContent value="curves">
               <Curves
-                scales={visible}
+                scales={state.scales}
                 selected={activeScale?.id}
                 vision={vision}
                 reference={reference.lightness}
@@ -1124,29 +1035,3 @@ export function PalettePage() {
   )
 }
 
-function HiddenLine({
-  items,
-  onShow,
-  noun,
-}: {
-  items: { id: string; name: string }[]
-  onShow: (id: string) => void
-  noun: string
-}) {
-  return (
-    <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-      <span>Hidden {noun}:</span>
-      {items.map((item) => (
-        <Button
-          key={item.id}
-          size="xs"
-          variant="outline"
-          onClick={() => onShow(item.id)}
-        >
-          <EyeIcon data-icon="inline-start" />
-          {item.name}
-        </Button>
-      ))}
-    </div>
-  )
-}

@@ -33,7 +33,7 @@ function base(): Working {
       origin: { kind: "stock" },
       tokens: { light: { "--primary": "palette:jade-9" }, dark: {}, theme: {} },
       palette: {
-        scales: [{ id: "jade", name: "Jade", steps, original: steps, hidden: false }],
+        scales: [{ id: "jade", name: "Jade", steps, original: steps }],
         keys: [],
       },
     },

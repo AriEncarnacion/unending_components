@@ -7,7 +7,7 @@ import { readCommitted, systemsDir } from "../lib/design-systems/load.ts"
 import { fontById, fontItem, fontRoles, stockFonts } from "../lib/design-systems/fonts.ts"
 import { paletteVars, scopedSelectors, scopedVars, toVar } from "../lib/design-systems/resolve.ts"
 import { typeVars } from "../lib/design-systems/type-scale.ts"
-import { parsePaletteRef, validate, type Knob, type SystemFile, type Working } from "../lib/design-systems/schema.ts"
+import { validate, type Knob, type SystemFile, type Working } from "../lib/design-systems/schema.ts"
 import { previewFiles } from "../lib/ship/preview.ts"
 
 const root = process.cwd()
@@ -135,20 +135,7 @@ function fontItems(system: SystemFile) {
 }
 
 function shippedPalette(working: Working) {
-  const referenced = new Set<string>()
-  const scan = (values: Record<string, string>) =>
-    Object.values(values).forEach((v) => {
-      const ref = parsePaletteRef(v)
-      if (ref) referenced.add(ref.scale)
-    })
-  scan(working.system.tokens.light)
-  scan(working.system.tokens.dark)
-  for (const tuning of Object.values(working.entries)) {
-    scan(tuning.tokens.light)
-    scan(tuning.tokens.dark)
-  }
-  const scales = working.system.palette.scales.filter((s) => !s.hidden || referenced.has(s.id))
-  return paletteVars({ scales: scales.map((s) => ({ ...s, hidden: false })), keys: [] })
+  return paletteVars(working.system.palette)
 }
 
 function themeFor(working: Working) {

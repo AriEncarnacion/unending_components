@@ -6,6 +6,7 @@ import {
   addScale,
   colorName,
   defaultAction,
+  deleteScale,
   finalizeProposals,
   fixAll,
   groupNear,
@@ -18,6 +19,7 @@ import {
   previewScales,
   proposeScales,
   rebuildPalette,
+  scaleDeletion,
   snap,
   unplaced,
   type BaseTokens,
@@ -357,4 +359,31 @@ test("proposals list brand scales before the neutral and status scales", () => {
   const firstSemantic = proposals.findIndex((p) => p.semantic)
   assert.ok(firstSemantic > 0)
   assert.ok(proposals.slice(firstSemantic).every((p) => p.semantic))
+})
+
+test("deleting a scale keeps system tokens' colours and moves entry tokens to the nearest remaining step", () => {
+  const sys = system({ primary: "palette:info-9", ring: "palette:neutral-8" })
+  const info = sys.palette.scales.find((s) => s.id === "info")!
+  const working: Working = {
+    system: sys,
+    entries: {
+      button: {
+        version: 1,
+        entry: "button",
+        tokens: { light: { primary: "palette:info-9" }, dark: {}, theme: {} },
+        knobs: {},
+      },
+    },
+  }
+  const next = deleteScale(working, "info")
+  assert.ok(!next.system.palette.scales.some((s) => s.id === "info"))
+  assert.equal(next.system.tokens.light.primary, toCss(info.steps[8]))
+  assert.equal(next.system.tokens.light.ring, "palette:neutral-8")
+  const moved = parsePaletteRef(next.entries.button.tokens.light.primary)!
+  assert.notEqual(moved.scale, "info")
+  assert.deepEqual(
+    scaleDeletion(working, "info").map((r) => [r.slot.entry ?? "", r.to?.scale ?? ""]),
+    [["", ""], ["button", moved.scale]]
+  )
+  assert.deepEqual(validate(next, base).filter((i) => i.message.includes("info")), [])
 })
