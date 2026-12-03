@@ -1,12 +1,11 @@
 "use client"
 
 import * as React from "react"
-import { cn } from "cn"
-
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldLabel } from "@/components/ui/field"
+import { Field, FieldContent, FieldLabel, FieldSet, FieldLegend, FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { effectiveTokens } from "@/lib/design-systems/resolve"
 import type { SystemFile } from "@/lib/design-systems/schema"
@@ -27,11 +26,11 @@ function Preview({ colors, label }: { colors: Colors; label: string }) {
   return (
     <figure
       aria-label={`${label} preview`}
-      className="flex min-w-0 flex-1 flex-col rounded-lg p-3"
+      className="flex min-w-0 flex-1 flex-col rounded-lg p-4"
       style={{ background: c("background"), boxShadow: "inset 0 0 0 1px color-mix(in oklch, currentColor 12%, transparent)" }}
     >
       <div
-        className="flex flex-col gap-2 rounded-md p-3"
+        className="flex flex-col gap-3 rounded-md p-4"
         style={{ background: c("card"), color: c("card-foreground"), boxShadow: `inset 0 0 0 1px ${c("border")}` }}
       >
         <div className="flex flex-col">
@@ -58,15 +57,19 @@ function Preview({ colors, label }: { colors: Colors; label: string }) {
   )
 }
 
-function ScaleStrip({ scale }: { scale: Scale }) {
+function ScaleStrips({ scales }: { scales: Scale[] }) {
   return (
-    <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3">
-      <span className="truncate text-sm text-muted-foreground">{scale.name}</span>
-      <div className="grid h-6 grid-cols-12 overflow-hidden rounded-sm" aria-hidden>
-        {scale.steps.map((step, i) => (
-          <span key={i} style={{ background: toCss(step) }} />
-        ))}
-      </div>
+    <div className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-4 gap-y-2">
+      {scales.map((scale) => (
+        <React.Fragment key={scale.id}>
+          <span className="text-sm text-muted-foreground">{scale.name}</span>
+          <div className="grid h-6 grid-cols-12 overflow-hidden rounded-sm" aria-hidden>
+            {scale.steps.map((step, i) => (
+              <span key={i} style={{ background: toCss(step) }} />
+            ))}
+          </div>
+        </React.Fragment>
+      ))}
     </div>
   )
 }
@@ -127,8 +130,8 @@ export function NewSystemDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl">
-        <form onSubmit={submit} className="flex flex-col gap-5">
+      <DialogContent className="sm:max-w-4xl">
+        <form onSubmit={submit} className="flex flex-col gap-6">
           <DialogHeader>
             <DialogTitle>New design system</DialogTitle>
           </DialogHeader>
@@ -136,25 +139,23 @@ export function NewSystemDialog({
             <FieldLabel htmlFor="new-system-name">Name</FieldLabel>
             <Input id="new-system-name" value={name} onChange={(e) => setTyped(e.target.value)} autoFocus />
           </Field>
-          <div className="grid grid-cols-[10rem_minmax(0,1fr)] gap-6">
-            <div role="radiogroup" aria-label="Start from" className="flex flex-col gap-0.5">
-              {options.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={start === option.value}
-                  onClick={() => setStart(option.value)}
-                  className={cn(
-                    "rounded-md px-2.5 py-2 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
-                    start === option.value && "bg-muted font-medium"
-                  )}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex min-w-0 flex-col gap-4">
+          <div className="grid gap-6 sm:grid-cols-3">
+            <FieldSet>
+              <FieldLegend variant="label">Start from</FieldLegend>
+              <RadioGroup value={start} onValueChange={(next) => setStart(String(next))} className="gap-3">
+                {options.map((option) => (
+                  <FieldLabel key={option.value} htmlFor={`start-${option.value}`}>
+                    <Field orientation="horizontal">
+                      <FieldContent>
+                        <FieldTitle>{option.label}</FieldTitle>
+                      </FieldContent>
+                      <RadioGroupItem value={option.value} id={`start-${option.value}`} aria-label={option.label} />
+                    </Field>
+                  </FieldLabel>
+                ))}
+              </RadioGroup>
+            </FieldSet>
+            <div className="flex min-w-0 flex-col gap-6 sm:col-span-2">
               {start === DUPLICATE ? (
                 <Select value={source} onValueChange={(next) => next && setSource(next)}>
                   <SelectTrigger aria-label="System to duplicate" className="w-full min-w-0">
@@ -169,16 +170,14 @@ export function NewSystemDialog({
                   </SelectContent>
                 </Select>
               ) : null}
-              <div className="flex gap-3">
+              <div className="flex gap-4">
                 <Preview colors={preview.colors.light} label="Light" />
                 <Preview colors={preview.colors.dark} label="Dark" />
               </div>
               {preview.scales.length ? (
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-3">
                   <span className="text-sm font-medium">Scales</span>
-                  {preview.scales.map((scale) => (
-                    <ScaleStrip key={scale.id} scale={scale} />
-                  ))}
+                  <ScaleStrips scales={preview.scales} />
                 </div>
               ) : null}
             </div>
