@@ -452,7 +452,7 @@ export function IsoStack<T>({
         0,
         Math.min(
           latest.current.items.length - 1,
-          e.target + px / TUNE.pxPerCard
+          e.target - px / TUNE.pxPerCard
         )
       )
       window.clearTimeout(e.settle)
