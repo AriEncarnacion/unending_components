@@ -7,8 +7,6 @@ import type { KeyColor, Scale } from "@/lib/palette"
 
 export type PaletteState = { scales: Scale[]; keys: KeyColor[] }
 
-export const seedState: PaletteState = stockPalette
-
 export function usePalette() {
   const ds = useDesignSystems()
   const state: PaletteState = ds.active ? ds.active.system.palette : stockPalette

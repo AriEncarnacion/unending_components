@@ -4,12 +4,10 @@ import * as React from "react"
 import {
   CopyIcon,
   PlusIcon,
-  RotateCcwIcon,
   SlidersHorizontalIcon,
   Link2Icon,
 } from "lucide-react"
 import { cn } from "cn"
-import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -87,7 +85,6 @@ import {
   InlineName,
 } from "./palette-items"
 import { OffPaletteBanner, RebuildDialog } from "./link-dialogs"
-import { PresetList } from "./theme-presets"
 import {
   nearestSteps,
   PaletteEditor,
@@ -98,7 +95,6 @@ import {
 import {
   mapKey,
   mapScale,
-  seedState,
   uniqueId,
   usePalette,
   type PaletteApi,
@@ -500,11 +496,7 @@ function ScaleGrid({
   }
   return (
     <div
-      className={cn(
-        "overflow-x-auto rounded-xl border",
-        surface === "white" && "border-transparent",
-        surface === "black" && "border-transparent"
-      )}
+      className="overflow-x-auto rounded-xl"
       style={
         surface === "white"
           ? { background: "#ffffff" }
@@ -616,7 +608,7 @@ function ScaleGrid({
                       )
                     }}
                     className={cn(
-                      "relative flex h-16 flex-col justify-between overflow-hidden rounded-md p-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring",
+                      "relative flex h-20 flex-col justify-between overflow-hidden rounded-md p-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring",
                       selected && "z-10 ring-2 ring-offset-2",
                       selected &&
                         (surface === "black"
@@ -681,7 +673,7 @@ function ScaleGrid({
 
 export function PalettePage() {
   const api = usePalette()
-  const { state, update, undo } = api
+  const { state, update } = api
   const { active } = useDesignSystems()
   const links = React.useMemo(
     () => (active ? linkedSlots(active.system, active.entries) : new Map<string, TokenSlot[]>()),
@@ -845,21 +837,6 @@ export function PalettePage() {
             />
             <RebuildDialog />
             <ExportDialog state={state} />
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={api.readOnly || JSON.stringify(state) === JSON.stringify(seedState)}
-              onClick={() => {
-                update(() => seedState, { title: "Reset palette to the starting colours" })
-                setTarget(null)
-                toast("Palette reset to the starting colours", {
-                  action: { label: "Undo", onClick: undo },
-                })
-              }}
-            >
-              <RotateCcwIcon data-icon="inline-start" />
-              Reset all
-            </Button>
           </div>
           <OffPaletteBanner />
         </header>
@@ -904,7 +881,6 @@ export function PalettePage() {
         <Section
           id="scales"
           title="Scales"
-          description="Twelve steps per colour, light to dark. Click a step to edit it; arrow keys move around the grid. A strip under a step shows where it started."
         >
           {state.scales.length ? (
             <ScaleGrid
@@ -938,14 +914,6 @@ export function PalettePage() {
             onOpenChange={(open) => !open && setDeletingKey(null)}
             onDelete={deleteKey}
           />
-        </Section>
-
-        <Section
-          id="presets"
-          title="Theme presets"
-          description="Each preset maps these scales onto every shadcn colour token in light and dark: one neutral for surfaces, lines and text, one brand scale for primary, focus and charts, the danger, success, warning and info scales for the status tokens. It then moves along each scale until every pair meets its contrast target. Applying one changes the theme across the catalog, the same as the tuner on /system."
-        >
-          <PresetList />
         </Section>
 
         <Section

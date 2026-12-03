@@ -34,9 +34,8 @@ import { formatOklch, hexToOklch, parseOklch, toHex, toRGBA } from "@/lib/color"
 import { colorGroups, easings } from "@/lib/tokens"
 import { exportCss, themeDefaults, useTokens, type ThemeVar } from "@/components/showcase/token-overrides"
 import { InspectorPanel, InspectorRow, InspectorSection } from "@/registry/unending/inspector-panel/inspector-panel"
-import { PaletteSwatches, PresetList } from "@/components/showcase/palette/theme-presets"
+import { PaletteSwatches } from "@/components/showcase/palette/palette-swatches"
 import { TokenLinkStatus, useTokenLink } from "@/components/showcase/palette/token-link"
-import { recipes } from "@/lib/theme-presets"
 import { useDesignSystems } from "@/components/showcase/design-systems/provider"
 import { flowOptions, leadingOptions } from "@/lib/design-systems/type-scale"
 
@@ -246,13 +245,6 @@ export function Tuner({
         <p className="p-4 text-sm text-muted-foreground">Loading tuner…</p>
       ) : (
         <>
-          <InspectorSection title="Presets" summary={`${recipes.length} built from /palette`} defaultOpen={false}>
-            <p className="text-xs text-muted-foreground text-pretty">
-              Each preset maps the palette scales onto every colour token in both schemes, shadcn-style, then moves along each
-              scale until text, controls, focus rings and charts meet their contrast targets.
-            </p>
-            <PresetList compact />
-          </InspectorSection>
 
           <InspectorSection title="Colour" summary={token} defaultOpen>
             <div className="flex items-center gap-2">
