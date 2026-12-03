@@ -2,7 +2,7 @@
 
 import * as React from "react"
 
-import { stockPalette, useDesignSystems } from "@/components/showcase/design-systems/provider"
+import { stockPalette, useDesignSystems, type StepOptions } from "@/components/showcase/design-systems/provider"
 import type { KeyColor, Scale } from "@/lib/palette"
 
 export type PaletteState = { scales: Scale[]; keys: KeyColor[] }
@@ -15,11 +15,11 @@ export function usePalette() {
   const { update: updateSystem } = ds
 
   const update = React.useCallback(
-    (recipe: (state: PaletteState) => PaletteState, mergeKey?: string) =>
+    (recipe: (state: PaletteState) => PaletteState, step?: StepOptions) =>
       updateSystem((working) => {
         const palette = recipe(working.system.palette)
         return palette === working.system.palette ? working : { ...working, system: { ...working.system, palette } }
-      }, mergeKey === undefined ? undefined : `palette:${mergeKey}`),
+      }, typeof step === "string" ? `palette:${step}` : step),
     [updateSystem]
   )
 

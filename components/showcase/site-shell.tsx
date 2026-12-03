@@ -7,6 +7,7 @@ import { LayoutGridIcon, PaletteIcon, SwatchBookIcon } from "lucide-react"
 import { cn } from "cn"
 
 import { useDesignSystems } from "@/components/showcase/design-systems/provider"
+import { HistoryControls } from "@/components/showcase/design-systems/history-board"
 import { BackButton, SystemMenu, SystemName } from "@/components/showcase/design-systems/switcher"
 import { SidebarResizer, useSidebarWidth } from "@/components/showcase/sidebar-resizer"
 import { UnendingMark } from "@/components/showcase/unending-mark"
@@ -90,7 +91,8 @@ export function SiteShell({
         <header className="sticky top-0 z-10 grid h-12 shrink-0 grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2 border-b bg-background/90 px-3 backdrop-blur">
           <SidebarTrigger />
           <SystemName />
-          <div className="justify-self-end">
+          <div className="flex items-center gap-1 justify-self-end">
+            <HistoryControls />
             <SystemMenu />
           </div>
         </header>

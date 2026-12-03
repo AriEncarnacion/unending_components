@@ -53,7 +53,7 @@ type Context = {
   fonts: { sans: FontOption[]; heading: FontOption[]; mono: FontOption[] }
   setColor: (scheme: "light" | "dark", token: string, value: string | undefined) => void
   setTheme: (name: ThemeVar, value: string | undefined) => void
-  setColors: (colors: { light: Record<string, string>; dark: Record<string, string> }) => void
+  setColors: (colors: { light: Record<string, string>; dark: Record<string, string> }, title?: string) => void
   reset: () => void
   changed: number
   stored: { light: Record<string, string>; dark: Record<string, string> }
@@ -175,7 +175,7 @@ export function TokenOverridesProvider({
         else values[name] = name.startsWith("--font-") ? idOf(next) : next
         return { ...w, system: { ...w.system, tokens: { ...w.system.tokens, theme: values } } }
       }, `theme:${name}`),
-    setColors: (colors) =>
+    setColors: (colors, title) =>
       update((w) => {
         const diff = (scheme: "light" | "dark") =>
           Object.fromEntries(
@@ -184,9 +184,9 @@ export function TokenOverridesProvider({
               .filter(([token, value]) => resolveValue(value, w.system.palette) !== baseTokens[scheme][token])
           )
         return { ...w, system: { ...w.system, tokens: { ...w.system.tokens, light: diff("light"), dark: diff("dark") } } }
-      }),
+      }, { title }),
     reset: () =>
-      update((w) => ({ ...w, system: { ...w.system, tokens: { light: {}, dark: {}, theme: {} } } })),
+      update((w) => ({ ...w, system: { ...w.system, tokens: { light: {}, dark: {}, theme: {} } } }), { title: "Reset every token" }),
   }
 
   const knobValues = React.useMemo(

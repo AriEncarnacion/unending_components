@@ -6,10 +6,8 @@ import {
   EyeIcon,
   EyeOffIcon,
   PlusIcon,
-  Redo2Icon,
   RotateCcwIcon,
   SlidersHorizontalIcon,
-  Undo2Icon,
 } from "lucide-react"
 import { cn } from "cn"
 import { toast } from "sonner"
@@ -698,7 +696,7 @@ function ScaleGrid({
 
 export function PalettePage() {
   const api = usePalette()
-  const { state, update, undo, redo, canUndo, canRedo } = api
+  const { state, update, undo } = api
   const [target, setTarget] = React.useState<Target | null>(null)
   const [label, setLabel] = React.useState<LabelMode>("hex")
   const [vision, setVision] = React.useState<Vision>("normal")
@@ -745,24 +743,6 @@ export function PalettePage() {
       keys: s.keys.map((k) => ({ ...k, hidden })),
     }))
 
-  React.useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "z")
-        return
-      const el = event.target as HTMLElement | null
-      const typing =
-        el instanceof HTMLInputElement
-          ? !["range", "checkbox", "radio", "color", "button"].includes(el.type)
-          : el?.tagName === "TEXTAREA" || el?.isContentEditable
-      if (typing) return
-      event.preventDefault()
-      if (event.shiftKey) redo()
-      else undo()
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [undo, redo])
-
   if (!api.restored)
     return (
       <div className="flex flex-col gap-4" aria-busy="true">
@@ -798,30 +778,6 @@ export function PalettePage() {
             aria-label="Palette tools"
             className="flex flex-wrap items-center gap-2"
           >
-            <div className="flex">
-              <Button
-                size="icon-sm"
-                variant="outline"
-                className="rounded-r-none"
-                aria-label="Undo"
-                title="Undo (⌘Z)"
-                disabled={!canUndo}
-                onClick={undo}
-              >
-                <Undo2Icon />
-              </Button>
-              <Button
-                size="icon-sm"
-                variant="outline"
-                className="-ml-px rounded-l-none"
-                aria-label="Redo"
-                title="Redo (⇧⌘Z)"
-                disabled={!canRedo}
-                onClick={redo}
-              >
-                <Redo2Icon />
-              </Button>
-            </div>
             <Select
               value={label}
               onValueChange={(value) => value && setLabel(value as LabelMode)}
@@ -957,7 +913,7 @@ export function PalettePage() {
               variant="ghost"
               disabled={api.readOnly || JSON.stringify(state) === JSON.stringify(seedState)}
               onClick={() => {
-                update(() => seedState)
+                update(() => seedState, { title: "Reset palette to the starting colours" })
                 setTarget(null)
                 toast("Palette reset to the starting colours", {
                   action: { label: "Undo", onClick: undo },

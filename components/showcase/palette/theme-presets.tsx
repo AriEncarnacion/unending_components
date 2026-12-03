@@ -8,6 +8,7 @@ import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { useDesignSystems } from "@/components/showcase/design-systems/provider"
 import { useTokens } from "@/components/showcase/token-overrides"
 import { deltaE, parseColor, toCss, toHex, type Oklch } from "@/lib/palette"
 import { buildPreset, recipes, type PresetResult, type Recipe } from "@/lib/theme-presets"
@@ -97,14 +98,14 @@ function useApplied(result: PresetResult) {
 
 function PresetRow({ recipe, result, compact }: { recipe: Recipe; result: PresetResult; compact?: boolean }) {
   const tokens = useTokens()
+  const ds = useDesignSystems()
   const applied = useApplied(result)
   const failing = result.checks.filter((c) => !c.pass).length
   const apply = () => {
-    const previous = { light: tokens.overrides.light, dark: tokens.overrides.dark }
-    tokens.setColors({ light: result.light, dark: result.dark })
+    tokens.setColors({ light: result.light, dark: result.dark }, `Applied the ${recipe.name} preset`)
     toast(`Applied the ${recipe.name} preset to both schemes`, {
       description: failing ? `${failing} checks below target` : `All ${result.checks.length} contrast checks pass`,
-      action: { label: "Undo", onClick: () => tokens.setColors(previous) },
+      action: { label: "Undo", onClick: ds.undo },
     })
   }
 

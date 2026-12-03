@@ -36,7 +36,7 @@ A design system is a package of differences from stock (CLAUDE.md). On disk it's
 - `putWorking` stores a working copy as the draft, or clears the draft once it matches the files again.
 - `savedHash` is the hash of the committed files when the draft began (`""` for a system never saved), so a draft can tell when the files changed under it.
 - Drafts live in an external store over `localStorage`, read with `useSyncExternalStore`. Its server snapshot is `null`, so the server render and hydration show no drafts and `restored` is false; the client then reads storage. The store follows `storage` events, so edits in the preview iframes and other tabs show up. If a write to storage fails, the draft stays in memory for this tab. A system named in the URL can be an unsaved draft, so it may look missing until drafts restore. The remembered sidebar width works the same way (`useSidebarWidth`).
-- The palette is part of the draft. Palette edits share the system's undo history.
+- The palette is part of the draft. Palette edits share the system's undo history (ADR 0026).
 
 ### Stock is read-only
 
