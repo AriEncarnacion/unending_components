@@ -181,3 +181,74 @@ export function AddScaleView({
     </div>
   )
 }
+
+export type Step = Pick<Nearest, "scale" | "step">
+
+export const sameStep = (a: Step | null | undefined, b: Step | null | undefined) =>
+  !!a && !!b && a.scale === b.scale && a.step === b.step
+
+export function stepOf(palette: Palette, step: Step): Nearest | null {
+  const scale = palette.scales.find((s) => s.id === step.scale)
+  const color = scale?.steps[step.step - 1]
+  return scale && color
+    ? { ...step, name: `${scale.name} ${step.step}`, color, distance: 0 }
+    : null
+}
+
+export function PalettePicker({
+  palette,
+  nearest,
+  value,
+  onPick,
+}: {
+  palette: Palette
+  nearest: Step | null
+  value: Step | null
+  onPick: (step: Step) => void
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <span className="flex size-5 items-center justify-center rounded-sm border font-semibold">N</span>
+        <span>Nearest step</span>
+      </div>
+      <div className="flex max-h-80 flex-col gap-1 overflow-y-auto pr-1">
+        {palette.scales.map((scale) => (
+          <div key={scale.id} className="grid grid-cols-[5rem_minmax(0,1fr)] items-center gap-2">
+            <span className="truncate text-xs text-muted-foreground" title={scale.name}>
+              {scale.name}
+            </span>
+            <div className="grid grid-cols-12 gap-0.5">
+              {scale.steps.map((color, i) => {
+                const step = { scale: scale.id, step: i + 1 }
+                const isNearest = sameStep(step, nearest)
+                const selected = sameStep(step, value)
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-pressed={selected}
+                    aria-label={`${scale.name} ${i + 1}${isNearest ? ", nearest" : ""}`}
+                    title={`${scale.name} ${i + 1}`}
+                    onClick={() => onPick(step)}
+                    className={cn(
+                      "flex aspect-square min-w-0 items-center justify-center rounded-[3px] text-[0.625rem] font-semibold outline-none ring-offset-1 ring-offset-popover hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-transform",
+                      selected && "ring-2 ring-foreground"
+                    )}
+                    style={{
+                      background: toCss(color),
+                      color: inkOn(color),
+                      boxShadow: "inset 0 0 0 1px color-mix(in oklch, currentColor 12%, transparent)",
+                    }}
+                  >
+                    {isNearest ? "N" : null}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}

@@ -11,14 +11,14 @@ A token could already point at a step (`palette:jade-8`, ADR 0006), but only by 
 
 ### A link is a stored reference, made on purpose
 
-- Choosing a step stores `palette:<scale>-<n>`: the palette swatches in the tuner, Nearest steps and "Use in theme" on the palette page, and Use nearest. `setColor` no longer snaps a raw value to a step that happens to match.
+- Choosing a step stores `palette:<scale>-<n>`: the palette swatches in the tuner, Nearest steps and "Use in theme" on the palette page, and Link tokens. `setColor` no longer snaps a raw value to a step that happens to match.
 - A linked token's colour controls edit the step, not the token. Every token linked to that step changes with it, and the status block lists them before you drag. The text field shows the reference, so typing a colour there, or Unlink, makes the token raw again.
 - An opaque raw override is "not in the palette". Its row shows the colour beside the nearest step and offers Use nearest, Make nearest match (move that step to this colour, keeping it linked) and Add to palette (a new scale and key colour built around it, previewed first). Stock values aren't flagged, and neither are translucent colours or `token:` references.
 
 ### The palette page shows both directions
 
 - Each step shows how many tokens link to it, and the step inspector lists them, entry tokens included.
-- A banner counts the tokens not in the palette and opens Link tokens. It groups colours within ΔE 2 of each other and shows each group's value, the tokens it's used for, and its colour beside the nearest step (ADR 0028). Use nearest links the group straight away. Add to palette first previews the new scale beside the nearest existing one. Each choice is one history step (ADR 0026).
+- A banner counts the tokens not in the palette and opens Link tokens. It groups colours within ΔE 2 of each other and shows each group's value, the tokens it's used for, and its colour beside the step it would link to (ADR 0028). That step starts as the nearest one. Pick another step opens the whole palette, with the nearest step marked N, and a pick replaces the step in the comparison. Nothing is linked until Link to <step> is pressed. Add to palette first previews the new scale beside the nearest existing one. Each choice is one history step (ADR 0026).
 
 ### Rebuild from tokens
 

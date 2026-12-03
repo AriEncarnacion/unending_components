@@ -1,7 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { RefreshCwIcon, WandSparklesIcon } from "lucide-react"
+import {
+  Link2Icon,
+  PaletteIcon,
+  RefreshCwIcon,
+  WandSparklesIcon,
+} from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -17,6 +22,11 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -27,21 +37,29 @@ import { useDesignSystems } from "@/components/showcase/design-systems/provider"
 import {
   addScale,
   finalizeProposals,
-  fixAll,
   groupNear,
   offPalette,
   previewScales,
   proposeScales,
   rebuildPalette,
   slotKey,
+  snap,
   slotName,
   unplaced,
   type OffPalette,
+  type Palette,
   type Proposal,
 } from "@/lib/design-systems/links"
 import { toCss, type Oklch, type Scale } from "@/lib/palette"
 
-import { AddScaleView, CompareSwatches } from "./compare"
+import {
+  AddScaleView,
+  CompareSwatches,
+  PalettePicker,
+  sameStep,
+  stepOf,
+  type Step,
+} from "./compare"
 import { baseTokens } from "@/lib/tokens"
 
 const SHOWN_MEMBERS = 6
@@ -137,19 +155,25 @@ function LinkTokensDialog({
     ? groups.find((candidate) => keyOf(candidate) === adding)
     : undefined
 
-  const linkNearest = (members: OffPalette[]) => {
-    const nearest = members[0].nearest
-    if (!nearest) return
+  const [choices, setChoices] = React.useState<Record<string, Step>>({})
+
+  const link = (members: OffPalette[], step: Step) => {
+    const chosen = ds.active ? stepOf(ds.active.system.palette, step) : null
+    if (!chosen) return
     ds.update(
       (w) => ({
         ...w,
-        system: fixAll(w.system, [{ members, action: { kind: "snap" } }]),
+        system: snap(
+          w.system,
+          members.map((member) => member.slot),
+          chosen
+        ),
       }),
       {
         title:
           members.length === 1
-            ? `Linked ${slotName(members[0].slot)} to ${nearest.name}`
-            : `Linked ${plural(members.length, "token")} to ${nearest.name}`,
+            ? `Linked ${slotName(members[0].slot)} to ${chosen.name}`
+            : `Linked ${plural(members.length, "token")} to ${chosen.name}`,
       }
     )
   }
@@ -174,7 +198,10 @@ function LinkTokensDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (next) setAdding(null)
+        if (next) {
+          setAdding(null)
+          setChoices({})
+        }
         onOpenChange(next)
       }}
     >
@@ -210,65 +237,28 @@ function LinkTokensDialog({
             <DialogHeader>
               <DialogTitle>Link tokens to the palette</DialogTitle>
               <DialogDescription>
-                Each colour beside its nearest step. Use the step, or add a new
-                scale built around the colour. Close colours are grouped, and
-                translucent ones aren&apos;t listed. Each choice is a step you
-                can undo.
+                Each colour beside the step it would link to, the nearest one
+                to start with. Pick another step to compare, or add a new scale
+                built around the colour. Close colours are grouped, and
+                translucent ones aren&apos;t listed. Each link is a step you can
+                undo.
               </DialogDescription>
             </DialogHeader>
-            {groups.length ? (
+            {groups.length && ds.active ? (
               <ol className="-mx-6 flex max-h-[60vh] flex-col gap-3 overflow-y-auto px-6 py-1">
-                {groups.map((members) => {
-                  const nearest = members[0].nearest
-                  return (
-                    <li
-                      key={keyOf(members)}
-                      className="flex flex-col gap-4 rounded-lg border p-4"
-                    >
-                      <div className="flex flex-wrap gap-6">
-                        <div className="flex min-w-0 flex-1 flex-col gap-3">
-                          <span className="font-mono text-sm break-all">
-                            {members[0].value}
-                          </span>
-                          <div className="flex flex-col gap-1">
-                            <span className="text-sm text-muted-foreground">
-                              Used for
-                            </span>
-                            <Members names={tokensOf(members)} />
-                          </div>
-                        </div>
-                        {nearest ? (
-                          <CompareSwatches
-                            className="w-60 shrink-0"
-                            items={[
-                              { label: "Current", color: members[0].color },
-                              {
-                                label: "Nearest",
-                                detail: nearest.name,
-                                color: nearest.color,
-                              },
-                            ]}
-                          />
-                        ) : null}
-                      </div>
-                      <div className="flex flex-wrap justify-end gap-2">
-                        <Button
-                          variant="outline"
-                          onClick={() => setAdding(keyOf(members))}
-                        >
-                          Add to palette
-                        </Button>
-                        <Button
-                          variant="outline"
-                          disabled={!nearest}
-                          onClick={() => linkNearest(members)}
-                        >
-                          Use nearest
-                        </Button>
-                      </div>
-                    </li>
-                  )
-                })}
+                {groups.map((members) => (
+                  <LinkCard
+                    key={keyOf(members)}
+                    members={members}
+                    palette={ds.active!.system.palette}
+                    choice={choices[keyOf(members)] ?? members[0].nearest}
+                    onChoose={(step) =>
+                      setChoices((prev) => ({ ...prev, [keyOf(members)]: step }))
+                    }
+                    onAdd={() => setAdding(keyOf(members))}
+                    onLink={(step) => link(members, step)}
+                  />
+                ))}
               </ol>
             ) : (
               <p className="text-muted-foreground">
@@ -284,6 +274,81 @@ function LinkTokensDialog({
         )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function LinkCard({
+  members,
+  palette,
+  choice,
+  onChoose,
+  onAdd,
+  onLink,
+}: {
+  members: OffPalette[]
+  palette: Palette
+  choice: Step | null
+  onChoose: (step: Step) => void
+  onAdd: () => void
+  onLink: (step: Step) => void
+}) {
+  const [picking, setPicking] = React.useState(false)
+  const nearest = members[0].nearest
+  const chosen = choice ? stepOf(palette, choice) : null
+  const isNearest = sameStep(choice, nearest)
+  return (
+    <li className="flex flex-col gap-4 rounded-lg border p-4">
+      <div className="flex flex-wrap gap-6">
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <span className="font-mono text-sm break-all">{members[0].value}</span>
+          <div className="flex flex-col gap-1">
+            <span className="text-sm text-muted-foreground">Used for</span>
+            <Members names={members.map((member) => slotName(member.slot))} />
+          </div>
+        </div>
+        {chosen ? (
+          <CompareSwatches
+            className="w-60 shrink-0"
+            items={[
+              { label: "Current", color: members[0].color },
+              {
+                label: isNearest ? "Nearest" : "Picked",
+                detail: chosen.name,
+                color: chosen.color,
+              },
+            ]}
+          />
+        ) : null}
+      </div>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="outline" onClick={onAdd}>
+          Add to palette
+        </Button>
+        <Popover open={picking} onOpenChange={setPicking}>
+          <PopoverTrigger
+            render={<Button variant="outline" disabled={!palette.scales.length} />}
+          >
+            <PaletteIcon data-icon="inline-start" />
+            Pick another step
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-96">
+            <PalettePicker
+              palette={palette}
+              nearest={nearest}
+              value={choice}
+              onPick={(step) => {
+                onChoose(step)
+                setPicking(false)
+              }}
+            />
+          </PopoverContent>
+        </Popover>
+        <Button disabled={!chosen} onClick={() => chosen && onLink(chosen)}>
+          <Link2Icon data-icon="inline-start" />
+          {chosen ? `Link to ${chosen.name}` : "Link"}
+        </Button>
+      </div>
+    </li>
   )
 }
 
