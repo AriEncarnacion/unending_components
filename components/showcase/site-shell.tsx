@@ -143,7 +143,7 @@ function EntryLinks({
         {entry.title}
       </SidebarMenuButton>
       {entry.status !== "stable" ? (
-        <SidebarMenuBadge className="font-mono text-[0.6875rem] font-normal text-muted-foreground">
+        <SidebarMenuBadge className="font-mono text-xs font-normal text-muted-foreground">
           {entry.status}
         </SidebarMenuBadge>
       ) : null}

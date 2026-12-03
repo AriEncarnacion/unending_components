@@ -241,7 +241,7 @@ function RefPicker({
           <span className="text-xs text-muted-foreground">Palette · {scheme}</span>
           {palette.scales.map((scale) => (
               <div key={scale.id} className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-1.5">
-                <span className="truncate text-[0.6875rem] text-muted-foreground">{scale.name}</span>
+                <span className="truncate text-xs text-muted-foreground">{scale.name}</span>
                 <div className="grid grid-cols-12 gap-0.5">
                   {scale.steps.map((step, i) => {
                     const ref = paletteRef(scale.id, i + 1)

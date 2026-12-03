@@ -416,7 +416,7 @@ function TokenCard({
         ].map(({ name, color }) => (
           <span
             key={name}
-            className="flex items-end p-2 text-[0.65rem] font-medium"
+            className="flex items-end p-2 text-xs font-medium"
             style={
               color
                 ? {
@@ -434,7 +434,7 @@ function TokenCard({
         <span className="flex items-center gap-1.5 truncate font-heading text-base font-medium">
           {label}
           {tuned ? (
-            <Badge variant="secondary" className="h-4 px-1.5 text-[0.6rem]">
+            <Badge variant="secondary" className="h-4 px-1.5 text-xs">
               tuned
             </Badge>
           ) : null}
@@ -531,7 +531,7 @@ function ScaleGrid({
             <span
               key={role}
               role="columnheader"
-              className="flex flex-col px-1 text-[0.6rem] leading-tight text-muted-foreground"
+              className="flex flex-col px-1 text-xs leading-tight text-muted-foreground"
               style={muted}
             >
               <span className="sr-only">Step {i + 1}</span>
@@ -627,12 +627,12 @@ function ScaleGrid({
                     )}
                     style={{ background: paint(color, vision), color: ink }}
                   >
-                    <span className="flex items-start justify-between gap-1 font-mono text-[0.65rem] leading-none font-medium">
+                    <span className="flex items-start justify-between gap-1 font-mono text-xs leading-none font-medium">
                       {step + 1}
                       <span className="flex items-start gap-1">
                         {linked ? (
                           <span
-                            className="flex items-center gap-0.5 rounded-sm px-0.5 text-[0.55rem] ring-1 ring-current"
+                            className="flex items-center gap-0.5 rounded-sm px-0.5 text-xs ring-1 ring-current"
                             title={`${linked} linked ${linked === 1 ? "token" : "tokens"}`}
                           >
                             <Link2Icon className="size-2.5" />
@@ -641,7 +641,7 @@ function ScaleGrid({
                         ) : null}
                         {gamut !== "srgb" ? (
                           <span
-                            className="rounded-sm px-0.5 text-[0.55rem] ring-1 ring-current"
+                            className="rounded-sm px-0.5 text-xs ring-1 ring-current"
                             title={
                               gamut === "p3"
                                 ? "Outside sRGB"
@@ -655,7 +655,7 @@ function ScaleGrid({
                     </span>
                     <span
                       className={cn(
-                        "truncate font-mono text-[0.6rem] leading-none tabular-nums opacity-80",
+                        "truncate font-mono text-xs leading-none tabular-nums opacity-80",
                         moved && "mb-2"
                       )}
                     >

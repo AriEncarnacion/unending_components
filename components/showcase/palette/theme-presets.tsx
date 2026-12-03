@@ -27,19 +27,19 @@ function PresetPreview({ colors, label, className }: { colors: Record<string, st
     >
       <div className="flex items-center justify-between gap-1">
         <span className="font-heading text-xs leading-none font-semibold">Aa</span>
-        <span className="text-[0.55rem] leading-none" style={{ color: c("muted-foreground") }}>
+        <span className="text-xs leading-none" style={{ color: c("muted-foreground") }}>
           {label}
         </span>
       </div>
       <div className="flex items-center gap-1">
         <span
-          className="rounded-sm px-1.5 py-0.5 text-[0.55rem] leading-none font-medium"
+          className="rounded-sm px-1.5 py-0.5 text-xs leading-none font-medium"
           style={{ background: c("primary"), color: c("primary-foreground") }}
         >
           Save
         </span>
         <span
-          className="rounded-sm px-1.5 py-0.5 text-[0.55rem] leading-none"
+          className="rounded-sm px-1.5 py-0.5 text-xs leading-none"
           style={{ background: c("accent"), color: c("accent-foreground") }}
         >
           Hover
@@ -192,7 +192,7 @@ export function PaletteSwatches({ token, scheme }: { token: string; scheme: "lig
       <div className="flex flex-col gap-1">
         {scales.map((scale) => (
           <div key={scale.id} className="grid grid-cols-[3.75rem_minmax(0,1fr)] items-center gap-1.5">
-            <span className="truncate text-[0.6875rem] text-muted-foreground" title={scale.name}>
+            <span className="truncate text-xs text-muted-foreground" title={scale.name}>
               {scale.name}
             </span>
             <div className="grid grid-cols-12 gap-0.5">{scale.steps.map((c, i) => swatch(c, `${scale.name} ${i + 1}`, paletteRef(scale.id, i + 1)))}</div>
@@ -200,7 +200,7 @@ export function PaletteSwatches({ token, scheme }: { token: string; scheme: "lig
         ))}
         {keys.length ? (
           <div className="grid grid-cols-[3.75rem_minmax(0,1fr)] items-center gap-1.5">
-            <span className="text-[0.6875rem] text-muted-foreground">Keys</span>
+            <span className="text-xs text-muted-foreground">Keys</span>
             <div className="grid grid-cols-12 gap-0.5">{keys.map((k) => swatch(k.color, k.name))}</div>
           </div>
         ) : null}

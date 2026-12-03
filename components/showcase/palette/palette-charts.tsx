@@ -104,13 +104,13 @@ function CurveChart({
         {range.ticks.map((tick) => (
           <g key={tick}>
             <line x1={PAD.left} x2={W - PAD.right} y1={y(tick)} y2={y(tick)} className="stroke-border" strokeWidth={1} />
-            <text x={PAD.left - 6} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-muted-foreground font-mono text-[9px]">
+            <text x={PAD.left - 6} y={y(tick)} dy="0.32em" textAnchor="end" className="fill-muted-foreground font-mono text-xs">
               {range.format(tick)}
             </text>
           </g>
         ))}
         {Array.from({ length: STEPS }, (_, i) => (
-          <text key={i} x={x(i)} y={H - 8} textAnchor="middle" className="fill-muted-foreground font-mono text-[9px]">
+          <text key={i} x={x(i)} y={H - 8} textAnchor="middle" className="fill-muted-foreground font-mono text-xs">
             {i + 1}
           </text>
         ))}
@@ -294,7 +294,7 @@ export function ContrastMatrix({ scale, vision }: { scale: Scale; vision: Vision
         </ToggleGroup>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[40rem] table-fixed border-separate border-spacing-0.5 text-[0.7rem]">
+        <table className="w-full min-w-[40rem] table-fixed border-separate border-spacing-0.5 text-xs">
           <caption className="sr-only">
             {scale.name}: text step (rows) on background step (columns), {method === "wcag" ? "WCAG ratio" : "APCA Lc"}
           </caption>

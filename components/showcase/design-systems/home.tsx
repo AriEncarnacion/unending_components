@@ -173,7 +173,7 @@ function Thumbnail({
               Lorem ipsum dolor sit amet, consectetur adipiscing elit.
             </span>
             <div
-              className="flex flex-wrap items-center gap-(--u) text-[0.6rem] leading-[1.2]"
+              className="flex flex-wrap items-center gap-(--u) text-xs leading-[1.2]"
               style={KIT}
             >
               {STATUS.map(({ token, Icon }) => (
@@ -191,7 +191,7 @@ function Thumbnail({
               ))}
             </div>
             <div
-              className="flex flex-col gap-(--u) border p-[calc(var(--u)*2)] text-[0.6rem] leading-[1.2]"
+              className="flex flex-col gap-(--u) border p-[calc(var(--u)*2)] text-xs leading-[1.2]"
               style={{
                 ...KIT,
                 background: t("card"),
@@ -271,7 +271,7 @@ function OrgAvatar({ org, person }: { org: string; person: boolean }) {
     <span
       aria-hidden
       className={cn(
-        "flex size-5 shrink-0 items-center justify-center bg-muted text-[0.65rem] font-medium text-muted-foreground",
+        "flex size-5 shrink-0 items-center justify-center bg-muted text-xs font-medium text-muted-foreground",
         person ? "rounded-full" : "rounded-md"
       )}
     >

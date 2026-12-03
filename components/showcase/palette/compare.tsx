@@ -232,7 +232,7 @@ export function PalettePicker({
                     title={`${scale.name} ${i + 1}`}
                     onClick={() => onPick(step)}
                     className={cn(
-                      "flex aspect-square min-w-0 items-center justify-center rounded-[3px] text-[0.625rem] font-semibold outline-none ring-offset-1 ring-offset-popover hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-transform",
+                      "flex aspect-square min-w-0 items-center justify-center rounded-[3px] text-xs font-semibold outline-none ring-offset-1 ring-offset-popover hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-transform",
                       selected && "ring-2 ring-foreground"
                     )}
                     style={{

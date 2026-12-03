@@ -2,6 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import noComments from "./lint/no-comments.mjs";
+import noFixedTextSize from "./lint/no-fixed-text-size.mjs";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -16,9 +17,9 @@ const eslintConfig = defineConfig([
   },
   {
     files: ["**/*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}"],
-    plugins: { unending: noComments },
+    plugins: { unending: { rules: { ...noComments.rules, ...noFixedTextSize.rules } } },
     linterOptions: { reportUnusedDisableDirectives: "error" },
-    rules: { "unending/no-comments": "error" },
+    rules: { "unending/no-comments": "error", "unending/no-fixed-text-size": "error" },
   },
   globalIgnores([
     ".next/**",
