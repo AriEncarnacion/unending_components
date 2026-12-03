@@ -519,7 +519,7 @@ function ScaleGrid({
         role="grid"
         aria-label="Colour scales"
       >
-        <div role="row" className={cn("grid gap-1.5", columns)}>
+        <div role="row" className={cn("grid gap-1.5", columns, !showRoles && "sr-only")}>
           <span
             role="columnheader"
             className="sticky left-0 z-20 -ml-3 bg-background pl-3"
@@ -531,15 +531,11 @@ function ScaleGrid({
             <span
               key={role}
               role="columnheader"
-              className="flex flex-col px-1 font-mono text-xs text-muted-foreground"
+              className="flex flex-col px-1 text-[0.6rem] leading-tight text-muted-foreground"
               style={muted}
             >
-              {i + 1}
-              {showRoles ? (
-                <span className="font-sans text-[0.6rem] leading-tight">
-                  {role}
-                </span>
-              ) : null}
+              <span className="sr-only">Step {i + 1}</span>
+              {showRoles ? role : null}
             </span>
           ))}
         </div>
@@ -631,9 +627,11 @@ function ScaleGrid({
                     )}
                     style={{ background: paint(color, vision), color: ink }}
                   >
-                    <span className="flex items-start justify-between gap-1 font-mono text-[0.65rem] leading-none font-medium">
-                      {step + 1}
-                      <span className="flex items-start gap-1">
+                    <span className="flex items-start justify-between gap-1 text-[0.65rem] leading-none font-medium">
+                      <span className="min-w-0 truncate" title={`${scale.name} ${step + 1}`}>
+                        {scale.name} {step + 1}
+                      </span>
+                      <span className="flex shrink-0 items-start gap-1">
                         {linked ? (
                           <span
                             className="flex items-center gap-0.5 rounded-sm px-0.5 text-[0.55rem] ring-1 ring-current"
