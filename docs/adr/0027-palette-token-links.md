@@ -25,7 +25,7 @@ A token could already point at a step (`palette:jade-8`, ADR 0006), but only by 
 - "Rebuild from tokens" proposes a scale for each family of colours the tokens use: Neutral, one scale per status token, and hue clusters 25° wide for the rest. The preview can rename a scale or merge it into another, and nothing is written until you apply it.
 - A scale is generated from the family's key colour on the palette's current curves. The family's distinct colours then replace the generated steps nearest in lightness, kept in lightness order, so every token keeps its exact colour as a step. Tokens set by the system win over stock values when steps run short.
 - Neutrals that don't fit in twelve steps split by tint: pure greys, then greys clustered by hue 60° wide. The family with the most tokens set by the system is Neutral. claude theme v1 splits into its own warm neutrals, the stock greys shadcn left behind, and one blue grey.
-- When a merge still leaves more than twelve colours, the closest pair merges until twelve are left, and the preview counts the tokens that will stay unlinked. Fix all then picks them up.
+- When a merge still leaves more than twelve colours, the closest pair merges until twelve are left, and the preview counts the tokens that will stay unlinked. Link tokens then picks them up.
 - Applying replaces the scales and key colours, relinks every system and entry token within ΔE 0.25 of a step, and is one history step.
 
 ### New systems start from stock
@@ -35,6 +35,6 @@ A new system's palette, and the Stock view's, is `paletteFromStock`: shadcn's tw
 ## Considered
 
 - Snapping on every edit, as before. It linked tokens by coincidence and silently broke the link on the next nudge.
-- Linking at ΔE 2 instead of 0.25. A rebuild would then change colours the user had set, which it promises not to do. Fix all is where a small change is offered and accepted.
+- Linking at ΔE 2 instead of 0.25. A rebuild would then change colours the user had set, which it promises not to do. Link tokens is where a small change is shown and accepted.
 - One neutral scale per scheme, as Radix does. It would double every neutral reference and the theme presets' maths.
 - Placing the root colour at a fixed step, such as step 9. A dark colour would pull the whole scale dark, and step N would stop meaning the same lightness in every scale, which the theme presets rely on. The root goes at the step whose lightness matches it, and the preview shows where.
