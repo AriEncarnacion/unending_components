@@ -7,10 +7,13 @@ import {
   ArrowUpRightIcon,
   BuildingIcon,
   ChevronDownIcon,
+  CircleCheckIcon,
   CopyIcon,
   EllipsisIcon,
   GlobeIcon,
+  InfoIcon,
   LaptopIcon,
+  LayersIcon,
   LockIcon,
   MoonIcon,
   PencilIcon,
@@ -18,6 +21,7 @@ import {
   SearchIcon,
   SunIcon,
   Trash2Icon,
+  TriangleAlertIcon,
 } from "lucide-react"
 import { cn } from "cn"
 import { useTheme } from "next-themes"
@@ -84,6 +88,40 @@ function ThemeToggle() {
   )
 }
 
+const STATUS = [
+  { token: "destructive", Icon: Trash2Icon },
+  { token: "warning", Icon: TriangleAlertIcon },
+  { token: "success", Icon: CircleCheckIcon },
+  { token: "info", Icon: InfoIcon },
+]
+
+const KIT = {
+  "--py": "0.4em",
+  "--hl": "calc((1lh - 1cap) / 2)",
+  "--u": "calc(var(--py) + var(--hl))",
+} as React.CSSProperties
+
+function SampleButton({
+  radius,
+  background,
+  color,
+  children,
+}: {
+  radius: string
+  background: string
+  color: string
+  children: React.ReactNode
+}) {
+  return (
+    <span
+      className="border border-transparent px-(--u) py-(--py) font-medium whitespace-nowrap"
+      style={{ borderRadius: radius, background, color }}
+    >
+      {children}
+    </span>
+  )
+}
+
 function Thumbnail({
   working,
   fonts,
@@ -110,86 +148,111 @@ function Thumbnail({
   return (
     <div
       aria-hidden
-      className={cn("flex aspect-[4/3] gap-3 p-4", className)}
+      className={cn(
+        "flex aspect-[4/3] gap-[21px] p-[19px] text-left",
+        className
+      )}
       style={{ background: t("background"), color: t("foreground") }}
     >
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 flex-col gap-1">
-            <span
-              className="truncate text-2xl leading-none font-semibold"
-              style={{ fontFamily: family("heading") }}
-            >
-              {title ?? "Aa"}
-            </span>
-            <span
-              className="truncate text-[0.7rem]"
-              style={{
-                color: t("muted-foreground"),
-                fontFamily: family("sans"),
-              }}
-            >
-              The quick review
-            </span>
-          </div>
-          <div className="flex shrink-0 gap-1">
-            {["destructive", "warning", "success", "info"].map((token) => (
-              <span
-                key={token}
-                className="size-2 rounded-full"
-                style={{ background: t(token) }}
-              />
-            ))}
-          </div>
-        </div>
-        <div
-          className="ml-auto flex w-[62%] flex-col gap-2 p-2.5"
-          style={{
-            background: t("card"),
-            border: `1px solid ${t("border")}`,
-            borderRadius: `calc(${radius} * 1.4)`,
-          }}
+      <div className="flex min-w-0 flex-1 flex-col gap-[21px]">
+        <span
+          className="my-[calc((1cap_-_1lh)/2)] truncate text-2xl leading-[1.2] font-semibold"
+          style={{ fontFamily: family("heading") }}
         >
-          <span
-            className="h-1.5 w-2/3 rounded-full"
-            style={{ background: t("muted") }}
-          />
-          <div className="flex gap-1.5">
+          {title ?? "Aa"}
+        </span>
+        <div className="flex min-h-0 flex-1 justify-end">
+          <div
+            className="mt-auto flex w-[159px] shrink-0 flex-col gap-4"
+            style={{ fontFamily: family("sans") }}
+          >
             <span
-              className="px-2 py-1 text-[0.6rem] font-medium"
+              className="my-[calc((1cap_-_1lh)/2)] px-[calc((1lh_-_1cap)/2)] text-sm leading-[1.3] [overflow-wrap:anywhere]"
+              style={{ color: t("muted-foreground") }}
+            >
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+            </span>
+            <div
+              className="flex flex-wrap items-center gap-(--u) text-[0.6rem] leading-[1.2]"
+              style={KIT}
+            >
+              {STATUS.map(({ token, Icon }) => (
+                <span
+                  key={token}
+                  className="inline-grid place-items-center border border-transparent p-(--py)"
+                  style={{
+                    borderRadius: radius,
+                    color: t(token),
+                    background: `color-mix(in oklch, ${t(token)} 14%, transparent)`,
+                  }}
+                >
+                  <Icon className="size-[1lh]" strokeWidth={2.2} />
+                </span>
+              ))}
+            </div>
+            <div
+              className="flex flex-col gap-(--u) border p-[calc(var(--u)*2)] text-[0.6rem] leading-[1.2]"
               style={{
-                background: t("primary"),
-                color: t("primary-foreground"),
-                borderRadius: radius,
-                fontFamily: family("sans"),
+                ...KIT,
+                background: t("card"),
+                color: t("card-foreground"),
+                borderColor: t("border"),
+                borderRadius: `calc(${radius} * 1.4)`,
               }}
             >
-              Approve
-            </span>
-            <span
-              className="px-2 py-1 text-[0.6rem]"
-              style={{
-                background: t("secondary"),
-                color: t("secondary-foreground"),
-                borderRadius: radius,
-                fontFamily: family("sans"),
-              }}
-            >
-              Later
-            </span>
+              <span
+                className="block h-[1cap] w-2/3 rounded-full"
+                style={{ background: t("muted") }}
+              />
+              <div className="flex flex-wrap items-center gap-(--u)">
+                <SampleButton
+                  radius={radius}
+                  background={t("primary")}
+                  color={t("primary-foreground")}
+                >
+                  Approve
+                </SampleButton>
+                <SampleButton
+                  radius={radius}
+                  background={t("secondary")}
+                  color={t("secondary-foreground")}
+                >
+                  Later
+                </SampleButton>
+              </div>
+              <div className="flex items-center gap-(--u)">
+                <span
+                  className="min-w-0 flex-1 truncate border px-(--u) py-(--py)"
+                  style={{
+                    borderRadius: radius,
+                    borderColor: t("input"),
+                    color: t("muted-foreground"),
+                  }}
+                >
+                  name@studio
+                </span>
+                <SampleButton
+                  radius={radius}
+                  background={t("primary")}
+                  color={t("primary-foreground")}
+                >
+                  Invite
+                </SampleButton>
+              </div>
+            </div>
           </div>
         </div>
       </div>
       <div
-        className="flex w-2.5 shrink-0 flex-col overflow-hidden"
+        className="flex w-3 shrink-0 flex-col overflow-hidden"
         style={{ borderRadius: radius }}
       >
         {scales.flatMap((scale) =>
-          [3, 6, 9].map((i) => (
+          scale.steps.map((step, i) => (
             <span
               key={`${scale.id}-${i}`}
               className="flex-1"
-              style={{ background: toCss(scale.steps[i - 1]) }}
+              style={{ background: toCss(step) }}
             />
           ))
         )}
@@ -199,7 +262,9 @@ function Thumbnail({
 }
 
 const LOCAL = "__local"
-const orgLabel = (org: string) => (org === LOCAL ? "On this Mac only" : org)
+const ALL = "__all"
+const orgLabel = (org: string) =>
+  org === LOCAL ? "On this Mac only" : org === ALL ? "All" : org
 
 function OrgAvatar({ org, person }: { org: string; person: boolean }) {
   return (
@@ -212,6 +277,8 @@ function OrgAvatar({ org, person }: { org: string; person: boolean }) {
     >
       {org === LOCAL ? (
         <LaptopIcon className="size-3" />
+      ) : org === ALL ? (
+        <LayersIcon className="size-3" />
       ) : (
         org[0]?.toUpperCase()
       )}
@@ -363,8 +430,13 @@ function SystemsStack({
       .sort(),
     ...(groups.has(LOCAL) ? [LOCAL] : []),
   ]
-  const active = loaded ? (org && groups.has(org) ? org : options[0]) : null
-  const inOrg = active ? (groups.get(active) ?? []) : ds.systems
+  const active = loaded ? (org && groups.has(org) ? org : ALL) : null
+  const inOrg =
+    active === ALL
+      ? options.flatMap((option) => groups.get(option) ?? [])
+      : active
+        ? (groups.get(active) ?? [])
+        : ds.systems
   const needle = query.trim().toLowerCase()
   const items = needle
     ? inOrg.filter((s) => s.name.toLowerCase().includes(needle))
@@ -433,6 +505,14 @@ function SystemsStack({
                 value={active ?? ""}
                 onValueChange={(value) => setOrg(String(value))}
               >
+                <DropdownMenuRadioItem value={ALL} closeOnClick className="gap-2">
+                  <OrgAvatar org={ALL} person={false} />
+                  <span className="truncate">{orgLabel(ALL)}</span>
+                  <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                    {ds.systems.length}
+                  </span>
+                </DropdownMenuRadioItem>
+                <DropdownMenuSeparator />
                 {options.map((option) => (
                   <React.Fragment key={option}>
                     {option === LOCAL && options.length > 1 ? (
