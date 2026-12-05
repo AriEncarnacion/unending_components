@@ -1,4 +1,4 @@
-import { STEPS, type KeyColor, type Scale } from "../palette.ts"
+import { STEPS, type Scale } from "../palette.ts"
 import { fontById } from "./fonts.ts"
 import { toRem } from "./type-scale.ts"
 
@@ -54,7 +54,7 @@ export type SystemFile = {
     dark: Record<TokenName, string>
     theme: Partial<Record<ThemeVar, string>>
   }
-  palette: { scales: Scale[]; keys: KeyColor[] }
+  palette: { scales: Scale[] }
 }
 
 export type EntryTuningFile = {
@@ -134,21 +134,6 @@ export function safeScaleId(base: string) {
   return !semanticScaleIds.includes(id) && reservedScaleIds.includes(id.split("-")[0]) ? `${id}-scale` : id
 }
 
-export function scaleReferences(working: Working, scaleId: string): string[] {
-  const uses: string[] = []
-  const scan = (prefix: string, values: Record<string, string>) => {
-    for (const [token, value] of Object.entries(values))
-      if (parsePaletteRef(value)?.scale === scaleId) uses.push(`${prefix}${token}`)
-  }
-  scan("light ", working.system.tokens.light)
-  scan("dark ", working.system.tokens.dark)
-  for (const [entry, tuning] of Object.entries(working.entries)) {
-    scan(`${entry} light `, tuning.tokens.light)
-    scan(`${entry} dark `, tuning.tokens.dark)
-  }
-  return uses
-}
-
 export function emptyEntryTuning(entry: EntryName): EntryTuningFile {
   return { version: 1, entry, tokens: { light: {}, dark: {}, theme: {} }, knobs: {} }
 }
@@ -187,6 +172,10 @@ export function stable<T>(value: T): T {
         .map((key) => [key, stable((value as Record<string, unknown>)[key])])
     ) as T
   return value
+}
+
+export function scalesOnly(system: SystemFile): SystemFile {
+  return { ...system, palette: { scales: system.palette.scales } }
 }
 
 export function serialize(value: unknown) {
@@ -275,8 +264,6 @@ export function validate(
     if (scale.steps.some((step) => ![step.l, step.c, step.h].every(Number.isFinite)))
       sys(`scale "${scale.id}" has a step that isn't three numbers`)
   }
-  for (const key of system.palette.keys)
-    if (!namePattern.test(key.name)) sys(`key colour "${key.id}" name must be one line of at most 40 plain characters`)
 
   const checkPaletteRef = (report: (message: string) => void, token: string, value: string) => {
     const ref = parsePaletteRef(value)

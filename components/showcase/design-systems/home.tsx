@@ -58,12 +58,12 @@ import { baseTokens } from "@/lib/tokens"
 import { UnendingMark } from "@/components/showcase/unending-mark"
 
 import { IsoStack, type IsoStackHandle } from "./iso-stack"
+import { NewSystemDialog } from "./new-system-dialog"
 import { useDesignSystems, type SystemSummary } from "./provider"
 import { PullButton, ShipProvider, useShip } from "./ship"
 import {
   DeleteDialog,
   MigrationDialog,
-  NewSystemDialog,
   RenameDialog,
   UnsavedDot,
 } from "./switcher"
@@ -142,9 +142,9 @@ function Thumbnail({
       ?.family ?? `var(--font-${role})`
   const radius =
     working.system.tokens.theme["--radius"] ?? baseTokens.light.radius
-  const scales = working.system.palette.scales
-    .filter((s) => !s.hidden && !s.semantic)
-    .slice(0, 5)
+  const shown = working.system.palette.scales
+  const brand = shown.filter((s) => !s.semantic)
+  const scales = (brand.length ? brand : shown).slice(0, 5)
   return (
     <div
       aria-hidden
@@ -173,7 +173,7 @@ function Thumbnail({
               Lorem ipsum dolor sit amet, consectetur adipiscing elit.
             </span>
             <div
-              className="flex flex-wrap items-center gap-(--u) text-[0.6rem] leading-[1.2]"
+              className="flex flex-wrap items-center gap-(--u) text-xs leading-[1.2]"
               style={KIT}
             >
               {STATUS.map(({ token, Icon }) => (
@@ -191,7 +191,7 @@ function Thumbnail({
               ))}
             </div>
             <div
-              className="flex flex-col gap-(--u) border p-[calc(var(--u)*2)] text-[0.6rem] leading-[1.2]"
+              className="flex flex-col gap-(--u) border p-[calc(var(--u)*2)] text-xs leading-[1.2]"
               style={{
                 ...KIT,
                 background: t("card"),
@@ -271,7 +271,7 @@ function OrgAvatar({ org, person }: { org: string; person: boolean }) {
     <span
       aria-hidden
       className={cn(
-        "flex size-5 shrink-0 items-center justify-center bg-muted text-[0.65rem] font-medium text-muted-foreground",
+        "flex size-5 shrink-0 items-center justify-center bg-muted text-xs font-medium text-muted-foreground",
         person ? "rounded-full" : "rounded-md"
       )}
     >
@@ -398,6 +398,33 @@ function Caption({
   )
 }
 
+const NEW_CARD = { id: "new", name: "New design system" } as const
+type Card = SystemSummary | typeof NEW_CARD
+
+function NewCard() {
+  return (
+    <span className="grid size-full place-items-center rounded-xl border-2 border-dashed border-foreground/25 bg-background/40 text-foreground/50 backdrop-blur-[2px]">
+      <PlusIcon aria-hidden strokeWidth={1.25} className="size-24" />
+    </span>
+  )
+}
+
+function NewCaption({ onDialog }: { onDialog: (dialog: Dialog) => void }) {
+  return (
+    <div className="flex animate-in flex-col items-start gap-2.5 duration-200 fade-in-0 slide-in-from-bottom-2">
+      <h1 className="mb-1.5 text-[clamp(40px,4.52vw,96px)] leading-[1.05] font-medium tracking-tight text-balance">
+        {NEW_CARD.name}
+      </h1>
+      <div className="mt-3 flex items-center gap-1.5">
+        <Button size="sm" onClick={() => onDialog({ kind: "new" })}>
+          <PlusIcon data-icon="inline-start" />
+          Create
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 function SystemsStack({
   fonts,
   onOpen,
@@ -438,9 +465,9 @@ function SystemsStack({
         ? (groups.get(active) ?? [])
         : ds.systems
   const needle = query.trim().toLowerCase()
-  const items = needle
+  const items: Card[] = needle
     ? inOrg.filter((s) => s.name.toLowerCase().includes(needle))
-    : inOrg
+    : [NEW_CARD, ...inOrg]
   const shown = items[caption] ?? items[0]
 
   return (
@@ -450,10 +477,11 @@ function SystemsStack({
         items={items}
         itemKey={(s) => s.id}
         itemLabel={(s) => s.name}
-        onOpen={(s) => onOpen(s.id)}
+        onOpen={(s) => (s === NEW_CARD ? onDialog({ kind: "new" }) : onOpen(s.id))}
         onFocusChange={setFocus}
         onCaptionChange={setCaption}
         renderCard={(s) => {
+          if (s === NEW_CARD) return <NewCard />
           const copy = ds.workingFor(s.id)
           return copy ? (
             <span className="block size-full overflow-hidden rounded-xl border bg-card shadow-lg">
@@ -547,7 +575,9 @@ function SystemsStack({
             </InputGroupAddon>
           </InputGroup>
         </div>
-        {shown ? (
+        {shown === NEW_CARD ? (
+          <NewCaption onDialog={onDialog} />
+        ) : shown ? (
           <Caption
             key={shown.id}
             id={shown.id}

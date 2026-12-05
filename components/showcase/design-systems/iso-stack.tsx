@@ -8,7 +8,7 @@ const TUNE = {
   rotation: -4,
   tilt: -11,
   gap: 0.23,
-  passedGap: 1.5,
+  passedGap: 1.65,
   offsetX: -0.1,
   offsetY: -0.12,
   cardShare: 0.2825,
@@ -452,7 +452,7 @@ export function IsoStack<T>({
         0,
         Math.min(
           latest.current.items.length - 1,
-          e.target + px / TUNE.pxPerCard
+          e.target - px / TUNE.pxPerCard
         )
       )
       window.clearTimeout(e.settle)

@@ -25,15 +25,11 @@ export function describeChanges(before: Working | null, after: Working): ChangeG
   const palette: string[] = []
   const beforeScales = Object.fromEntries((before?.system.palette.scales ?? []).map((s) => [s.id, s]))
   const afterScales = Object.fromEntries(after.system.palette.scales.map((s) => [s.id, s]))
-  if (!before) palette.push(`${after.system.palette.scales.length} scales, ${after.system.palette.keys.length} key colours`)
+  if (!before) palette.push(`${after.system.palette.scales.length} scales`)
   else for (const id of keysChanged(beforeScales, afterScales)) {
     const label = afterScales[id]?.name ?? beforeScales[id]?.name ?? id
     palette.push(!beforeScales[id] ? `Added ${label}` : !afterScales[id] ? `Removed ${label}` : `Changed ${label}`)
   }
-  const beforeKeys = Object.fromEntries((before?.system.palette.keys ?? []).map((k) => [k.id, k]))
-  const afterKeys = Object.fromEntries(after.system.palette.keys.map((k) => [k.id, k]))
-  const keyChanges = keysChanged(beforeKeys, afterKeys)
-  if (before && keyChanges.length) palette.push(`Key colours: ${keyChanges.map((id) => afterKeys[id]?.name ?? beforeKeys[id]?.name).join(", ")}`)
   if (before && serialize(before.system.palette.scales.map((s) => s.id)) !== serialize(after.system.palette.scales.map((s) => s.id)) && !palette.length)
     palette.push("Scale order")
   if (palette.length) groups.push({ area: "Palette", items: palette })

@@ -205,17 +205,18 @@ export type Scale = {
   name: string
   steps: Oklch[]
   original: Oklch[]
-  hidden: boolean
   generator?: Generator
   semantic?: boolean
 }
 
-export type KeyColor = {
-  id: string
-  name: string
-  color: Oklch
-  original: Oklch
-  hidden: boolean
+const GREY_PEAK = 0.02
+const GREY_KEY_INDEX = 8
+
+export function keyIndex(scale: Pick<Scale, "steps" | "generator">) {
+  if (scale.generator) return scale.generator.index
+  const chroma = scale.steps.map((step) => step.c)
+  const peak = Math.max(...chroma)
+  return peak < GREY_PEAK ? GREY_KEY_INDEX : chroma.indexOf(peak)
 }
 
 export function referenceCurves(scales: Pick<Scale, "steps">[]) {
@@ -288,24 +289,8 @@ const hexes = (list: string) => list.split(/\s+/).map((hex) => parseHex(hex)!)
 
 function seedScale(id: string, name: string, list: string): Scale {
   const steps = hexes(list)
-  return { id, name, steps, original: steps, hidden: false }
+  return { id, name, steps, original: steps }
 }
-
-function seedKey(id: string, name: string, hex: string): KeyColor {
-  const color = parseHex(hex)!
-  return { id, name, color, original: color, hidden: false }
-}
-
-export const seedKeys: KeyColor[] = [
-  seedKey("mutton-fat", "Mutton-fat", "#f4f6ef"),
-  seedKey("celadon", "Celadon", "#a7c8ac"),
-  seedKey("imperial", "Imperial", "#1d4a33"),
-  seedKey("aqua-jadeite", "Aqua jadeite", "#478076"),
-  seedKey("obsidian", "Obsidian", "#07120d"),
-  seedKey("vein-gold", "Vein gold", "#d9c670"),
-  seedKey("verdant", "Verdant green", "#26d150"),
-  seedKey("jet", "Jet black", "#1c343e"),
-]
 
 const handMade: Scale[] = [
   seedScale("jade", "Jade", "f4f6ef d4e5d0 b6d2b7 9abf9e 7fad82 669a6b 508659 3e7247 2d5e3a 1d4a33 133624 0b2416"),
@@ -314,7 +299,8 @@ const handMade: Scale[] = [
   seedScale("vein-gold", "Vein gold", "faf5dc f1e299 e0ce7c cfbb6a bda75e ac9354 9a8145 887034 755f26 624f20 4f401a 3d3114"),
 ]
 
-const reference = referenceCurves(handMade)
+export const defaultCurves = referenceCurves(handMade)
+const reference = defaultCurves
 
 export function scaleFromKey(
   id: string,
@@ -335,7 +321,7 @@ export function scaleFromKey(
     ...overrides,
   }
   const steps = generate(generator, curves)
-  return { id, name, steps, original: steps, hidden: false, generator, ...(semantic ? { semantic } : {}) }
+  return { id, name, steps, original: steps, generator, ...(semantic ? { semantic } : {}) }
 }
 
 export const semanticScales: Scale[] = [

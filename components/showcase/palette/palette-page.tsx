@@ -3,16 +3,11 @@
 import * as React from "react"
 import {
   CopyIcon,
-  EyeIcon,
-  EyeOffIcon,
   PlusIcon,
-  Redo2Icon,
-  RotateCcwIcon,
   SlidersHorizontalIcon,
-  Undo2Icon,
+  Link2Icon,
 } from "lucide-react"
 import { cn } from "cn"
-import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -30,16 +25,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -61,10 +46,11 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Toggle } from "@/components/ui/toggle"
 import { useTokens } from "@/components/showcase/token-overrides"
+import { useDesignSystems } from "@/components/showcase/design-systems/provider"
+import { linkedSlots, stepKey, type TokenSlot } from "@/lib/design-systems/links"
 import { safeScaleId } from "@/lib/design-systems/schema"
 import { Section } from "@/components/showcase/system/section"
 import {
@@ -78,20 +64,26 @@ import {
   referenceCurves,
   scaleFromKey,
   slug,
+  keyIndex,
   STEPS,
   stepRoles,
   toCss,
   toHex,
   wcag,
   WHITE,
-  type KeyColor,
   type Oklch,
   type Scale,
   type Vision,
 } from "@/lib/palette"
 
 import { ContrastMatrix, Curves, UsagePreview } from "./palette-charts"
-import { PresetList } from "./theme-presets"
+import { NearestPair } from "./compare"
+import {
+  DeleteButton,
+  DeleteScaleDialog,
+  InlineName,
+} from "./palette-items"
+import { OffPaletteBanner, RebuildDialog } from "./link-dialogs"
 import {
   nearestSteps,
   PaletteEditor,
@@ -100,9 +92,7 @@ import {
   type Target,
 } from "./palette-editor"
 import {
-  mapKey,
   mapScale,
-  seedState,
   uniqueId,
   usePalette,
   type PaletteApi,
@@ -140,20 +130,14 @@ function stepLabel(color: Oklch, mode: LabelMode, vision: Vision) {
   return `${wcag(seen, WHITE).toFixed(1)} / ${wcag(seen, BLACK).toFixed(1)}`
 }
 
-function exportText(
-  state: PaletteState,
-  format: "css" | "tailwind" | "json",
-  includeHidden: boolean
-) {
-  const scales = state.scales.filter((s) => includeHidden || !s.hidden)
-  const keys = state.keys.filter((k) => includeHidden || !k.hidden)
+function exportText(state: PaletteState, format: "css" | "tailwind" | "json") {
+  const { scales } = state
   if (format === "json") {
     const out: Record<string, Record<string, string> | string> = {}
     for (const scale of scales)
       out[slug(scale.name)] = Object.fromEntries(
         scale.steps.map((c, i) => [String(i + 1), toHex(c)])
       )
-    for (const key of keys) out[slug(key.name)] = toHex(key.color)
     return JSON.stringify(out, null, 2)
   }
   const prefix = format === "tailwind" ? "--color-" : "--"
@@ -164,14 +148,6 @@ function exportText(
         `  ${prefix}${slug(scale.name)}-${i + 1}: ${toCss(c)}; /* ${toHex(c)} */`
     ),
   ])
-  if (keys.length)
-    lines.push(
-      "  /* Key colours */",
-      ...keys.map(
-        (k) =>
-          `  ${prefix}${slug(k.name)}: ${toCss(k.color)}; /* ${toHex(k.color)} */`
-      )
-    )
   if (format === "tailwind")
     return [
       "/* Add to app/globals.css. Gives you bg-jade-9, text-jade-12, border-aqua-7 and so on. */",
@@ -184,7 +160,6 @@ function exportText(
 }
 
 function ExportDialog({ state }: { state: PaletteState }) {
-  const [includeHidden, setIncludeHidden] = React.useState(false)
   const formats = [
     { value: "tailwind", label: "Tailwind @theme" },
     { value: "css", label: "CSS variables" },
@@ -205,16 +180,6 @@ function ExportDialog({ state }: { state: PaletteState }) {
             with “Use in theme”.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex items-center gap-2">
-          <Switch
-            id="export-hidden"
-            checked={includeHidden}
-            onCheckedChange={setIncludeHidden}
-          />
-          <Label htmlFor="export-hidden">
-            Include hidden scales and colours
-          </Label>
-        </div>
         <Tabs defaultValue="tailwind" className="min-w-0">
           <TabsList>
             {formats.map((f) => (
@@ -224,7 +189,7 @@ function ExportDialog({ state }: { state: PaletteState }) {
             ))}
           </TabsList>
           {formats.map((f) => {
-            const text = exportText(state, f.value, includeHidden)
+            const text = exportText(state, f.value)
             return (
               <TabsContent key={f.value} value={f.value}>
                 <CodeBlock size="sm">
@@ -282,7 +247,7 @@ function AddScale({
       <PopoverContent align="end" className="w-72">
         <form onSubmit={submit} className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">
-            Builds 12 steps around a key colour on the curves of the visible
+            Builds 12 steps around a key colour on the curves of the
             scales.
           </p>
           <div className="flex flex-col gap-1.5">
@@ -331,59 +296,79 @@ function NearestHint({ color, scales }: { color: Oklch; scales: Scale[] }) {
   const [best] = nearestSteps(color, scales, 1)
   if (!best) return null
   return (
-    <span className="text-xs text-muted-foreground">
-      ≈ {best.scale.name} {best.i + 1} · ΔE {best.delta.toFixed(1)}
-    </span>
+    <NearestPair
+      color={color}
+      nearest={{
+        scale: best.scale.id,
+        step: best.i + 1,
+        name: `${best.scale.name} ${best.i + 1}`,
+        color: best.scale.steps[best.i],
+        distance: best.delta,
+      }}
+    />
   )
 }
 
 function KeyCard({
-  item,
-  scales,
+  scale,
   vision,
   selected,
   onSelect,
-  onToggle,
+  onRename,
+  onDelete,
 }: {
-  item: KeyColor
-  scales: Scale[]
+  scale: Scale
   vision: Vision
   selected: boolean
   onSelect: () => void
-  onToggle: () => void
+  onRename: (name: string) => void
+  onDelete: () => void
 }) {
+  const index = keyIndex(scale)
+  const color = scale.steps[index]
   return (
     <div className="group/key flex min-w-0 flex-col gap-2">
       <button
         type="button"
         onClick={onSelect}
         aria-pressed={selected}
-        aria-label={`Edit ${item.name}`}
+        aria-label={`Edit ${scale.name} ${index + 1}, its key colour`}
         className={cn(
           "h-24 rounded-xl border transition-shadow outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
           selected &&
             "ring-2 ring-foreground ring-offset-2 ring-offset-background"
         )}
-        style={{ background: paint(item.color, vision) }}
+        style={{ background: paint(color, vision) }}
       />
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-col">
-          <span className="font-heading text-base leading-snug font-medium text-balance">
-            {item.name}
-          </span>
+      <div className="flex items-start gap-1">
+        <DeleteButton name={scale.name} onClick={onDelete} className="mt-0.5 text-base" />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <InlineName
+            value={scale.name}
+            noun="scale"
+            onRename={onRename}
+            className="font-heading text-base leading-snug font-medium text-balance"
+          />
           <span className="font-mono text-xs text-muted-foreground">
-            {toHex(item.color)}
+            {toHex(color)}
           </span>
-          <NearestHint color={item.color} scales={scales} />
+          <span className="text-xs text-muted-foreground">
+            Step {index + 1}
+          </span>
         </div>
-        <Button
-          size="icon-xs"
-          variant="ghost"
-          aria-label={`Hide ${item.name}`}
-          onClick={onToggle}
-        >
-          <EyeOffIcon />
-        </Button>
+      </div>
+      <div className="grid h-3 grid-cols-12 gap-px" aria-hidden>
+        {scale.steps.map((step, i) => (
+          <span
+            key={i}
+            className={cn(
+              "rounded-[2px]",
+              i === index &&
+                "ring-1 ring-foreground ring-offset-1 ring-offset-background"
+            )}
+            style={{ background: paint(step, vision) }}
+          />
+        ))}
       </div>
     </div>
   )
@@ -431,7 +416,7 @@ function TokenCard({
         ].map(({ name, color }) => (
           <span
             key={name}
-            className="flex items-end p-2 text-[0.65rem] font-medium"
+            className="flex items-end p-2 text-xs font-medium"
             style={
               color
                 ? {
@@ -449,16 +434,19 @@ function TokenCard({
         <span className="flex items-center gap-1.5 truncate font-heading text-base font-medium">
           {label}
           {tuned ? (
-            <Badge variant="secondary" className="h-4 px-1.5 text-[0.6rem]">
+            <Badge variant="secondary" className="h-4 px-1.5 text-xs">
               tuned
             </Badge>
           ) : null}
         </span>
         <span className="font-mono text-xs text-muted-foreground">
-          {light ? toHex(light) : "—"} · {dark ? toHex(dark) : "—"}
+          Light {light ? toHex(light) : "—"}
         </span>
-        {current ? <NearestHint color={current} scales={scales} /> : null}
+        <span className="font-mono text-xs text-muted-foreground">
+          Dark {dark ? toHex(dark) : "—"}
+        </span>
       </div>
+      {current ? <NearestHint color={current} scales={scales} /> : null}
     </div>
   )
 }
@@ -467,22 +455,26 @@ function ScaleGrid({
   scales,
   target,
   onTarget,
-  onToggle,
+  onRename,
+  onDelete,
   label,
   vision,
   showRoles,
   showOriginal,
   surface,
+  links,
 }: {
   scales: Scale[]
   target: Target | null
   onTarget: (target: Target) => void
-  onToggle: (id: string) => void
+  onRename: (id: string, name: string) => void
+  onDelete: (scale: Scale) => void
   label: LabelMode
   vision: Vision
   showRoles: boolean
   showOriginal: boolean
   surface: Surface
+  links: Map<string, TokenSlot[]>
 }) {
   const grid = React.useRef<HTMLDivElement>(null)
   const columns = "grid-cols-[8.5rem_repeat(12,minmax(4rem,1fr))]"
@@ -508,11 +500,7 @@ function ScaleGrid({
   }
   return (
     <div
-      className={cn(
-        "overflow-x-auto rounded-xl border",
-        surface === "white" && "border-transparent",
-        surface === "black" && "border-transparent"
-      )}
+      className="overflow-x-auto rounded-xl"
       style={
         surface === "white"
           ? { background: "#ffffff" }
@@ -527,7 +515,7 @@ function ScaleGrid({
         role="grid"
         aria-label="Colour scales"
       >
-        <div role="row" className={cn("grid gap-1.5", columns)}>
+        <div role="row" className={cn("grid gap-1.5", columns, !showRoles && "sr-only")}>
           <span
             role="columnheader"
             className="sticky left-0 z-20 -ml-3 bg-background pl-3"
@@ -539,15 +527,11 @@ function ScaleGrid({
             <span
               key={role}
               role="columnheader"
-              className="flex flex-col px-1 font-mono text-xs text-muted-foreground"
+              className="flex flex-col px-1 text-xs leading-tight text-muted-foreground"
               style={muted}
             >
-              {i + 1}
-              {showRoles ? (
-                <span className="font-sans text-[0.6rem] leading-tight">
-                  {role}
-                </span>
-              ) : null}
+              <span className="sr-only">Step {i + 1}</span>
+              {showRoles ? role : null}
             </span>
           ))}
         </div>
@@ -573,33 +557,16 @@ function ScaleGrid({
                 className="sticky left-0 z-20 -ml-3 flex min-w-0 items-center gap-1 bg-background pr-1 pl-3 text-foreground"
                 style={ink}
               >
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={`Hide ${scale.name}`}
-                  className="shrink-0 opacity-60 hover:opacity-100"
-                  onClick={() => onToggle(scale.id)}
-                >
-                  <EyeOffIcon />
-                </Button>
-                <button
-                  type="button"
-                  className="line-clamp-2 min-w-0 rounded text-left text-sm leading-tight font-medium break-words outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-                  onClick={() =>
-                    onTarget({
-                      kind: "step",
-                      scale: scale.id,
-                      step: target?.kind === "step" ? target.step : 8,
-                    })
-                  }
-                >
-                  {scale.name}
-                  {scale.generator ? (
-                    <span className="ml-1 text-[0.6rem] font-normal opacity-60">
-                      gen
-                    </span>
-                  ) : null}
-                </button>
+                <DeleteButton
+                  name={scale.name}
+                  onClick={() => onDelete(scale)}
+                />
+                <InlineName
+                  value={scale.name}
+                  noun="scale"
+                  onRename={(name) => onRename(scale.id, name)}
+                  className="line-clamp-2 text-sm leading-tight font-medium"
+                />
               </div>
               {scale.steps.map((color, step) => {
                 const selected =
@@ -612,6 +579,7 @@ function ScaleGrid({
                 const moved =
                   showOriginal && original && deltaE(color, original) > 0.5
                 const gamut = gamutOf(color)
+                const linked = links.get(stepKey(scale.id, step + 1))?.length ?? 0
                 return (
                   <button
                     key={step}
@@ -619,7 +587,7 @@ function ScaleGrid({
                     role="gridcell"
                     data-cell={`${row}-${step}`}
                     aria-selected={selected}
-                    aria-label={`${scale.name} ${step + 1}, ${toHex(color)}`}
+                    aria-label={`${scale.name} ${step + 1}, ${toHex(color)}${linked ? `, ${linked} linked ${linked === 1 ? "token" : "tokens"}` : ""}`}
                     tabIndex={
                       selected || (!target && row === 0 && step === 0) ? 0 : -1
                     }
@@ -644,7 +612,7 @@ function ScaleGrid({
                       )
                     }}
                     className={cn(
-                      "relative flex h-16 flex-col justify-between overflow-hidden rounded-md p-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring",
+                      "relative flex h-20 flex-col justify-between overflow-hidden rounded-md p-1.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring",
                       selected && "z-10 ring-2 ring-offset-2",
                       selected &&
                         (surface === "black"
@@ -655,24 +623,35 @@ function ScaleGrid({
                     )}
                     style={{ background: paint(color, vision), color: ink }}
                   >
-                    <span className="flex items-start justify-between font-mono text-[0.65rem] leading-none font-medium">
+                    <span className="flex items-start justify-between gap-1 font-mono text-xs leading-none font-medium">
                       {step + 1}
-                      {gamut !== "srgb" ? (
-                        <span
-                          className="rounded-sm px-0.5 text-[0.55rem] ring-1 ring-current"
-                          title={
-                            gamut === "p3"
-                              ? "Outside sRGB"
-                              : "Outside sRGB and P3"
-                          }
-                        >
-                          {gamut === "p3" ? "P3" : "!"}
-                        </span>
-                      ) : null}
+                      <span className="flex items-start gap-1">
+                        {linked ? (
+                          <span
+                            className="flex items-center gap-0.5 rounded-sm px-0.5 text-xs ring-1 ring-current"
+                            title={`${linked} linked ${linked === 1 ? "token" : "tokens"}`}
+                          >
+                            <Link2Icon className="size-2.5" />
+                            {linked}
+                          </span>
+                        ) : null}
+                        {gamut !== "srgb" ? (
+                          <span
+                            className="rounded-sm px-0.5 text-xs ring-1 ring-current"
+                            title={
+                              gamut === "p3"
+                                ? "Outside sRGB"
+                                : "Outside sRGB and P3"
+                            }
+                          >
+                            {gamut === "p3" ? "P3" : "!"}
+                          </span>
+                        ) : null}
+                      </span>
                     </span>
                     <span
                       className={cn(
-                        "truncate font-mono text-[0.6rem] leading-none tabular-nums opacity-80",
+                        "truncate font-mono text-xs leading-none tabular-nums opacity-80",
                         moved && "mb-2"
                       )}
                     >
@@ -698,7 +677,12 @@ function ScaleGrid({
 
 export function PalettePage() {
   const api = usePalette()
-  const { state, update, undo, redo, canUndo, canRedo } = api
+  const { state, update } = api
+  const { active } = useDesignSystems()
+  const links = React.useMemo(
+    () => (active ? linkedSlots(active.system, active.entries) : new Map<string, TokenSlot[]>()),
+    [active]
+  )
   const [target, setTarget] = React.useState<Target | null>(null)
   const [label, setLabel] = React.useState<LabelMode>("hex")
   const [vision, setVision] = React.useState<Vision>("normal")
@@ -716,52 +700,22 @@ export function PalettePage() {
     () => true
   )
 
-  const visible = state.scales.filter((s) => !s.hidden)
-  const hiddenScales = state.scales.filter((s) => s.hidden)
-  const visibleKeys = state.keys.filter((k) => !k.hidden)
-  const hiddenKeys = state.keys.filter((k) => k.hidden)
-  const reference = React.useMemo(() => {
-    const shown = state.scales.filter((s) => !s.hidden)
-    return referenceCurves(shown.length ? shown : state.scales)
-  }, [state.scales])
+  const [deletingScale, setDeletingScale] = React.useState<Scale | null>(null)
+  const reference = React.useMemo(
+    () => referenceCurves(state.scales),
+    [state.scales]
+  )
   const activeScale =
     (target?.kind === "step" &&
       state.scales.find((s) => s.id === target.scale)) ||
-    visible[0] ||
     state.scales[0]
 
   const select = (next: Target | null) => {
     setTarget(next)
     if (next && !wide) setSheetOpen(true)
   }
-  const toggleScale = (id: string) =>
-    update((s) => mapScale(s, id, (sc) => ({ ...sc, hidden: !sc.hidden })))
-  const toggleKey = (id: string) =>
-    update((s) => mapKey(s, id, (k) => ({ ...k, hidden: !k.hidden })))
-  const setAll = (hidden: boolean) =>
-    update((s) => ({
-      ...s,
-      scales: s.scales.map((sc) => ({ ...sc, hidden })),
-      keys: s.keys.map((k) => ({ ...k, hidden })),
-    }))
-
-  React.useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "z")
-        return
-      const el = event.target as HTMLElement | null
-      const typing =
-        el instanceof HTMLInputElement
-          ? !["range", "checkbox", "radio", "color", "button"].includes(el.type)
-          : el?.tagName === "TEXTAREA" || el?.isContentEditable
-      if (typing) return
-      event.preventDefault()
-      if (event.shiftKey) redo()
-      else undo()
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [undo, redo])
+  const renameScale = (id: string, name: string) =>
+    update((s) => mapScale(s, id, (sc) => ({ ...sc, name })))
 
   if (!api.restored)
     return (
@@ -789,7 +743,7 @@ export function PalettePage() {
             Palette
           </h1>
           <p className="max-w-2xl text-lg text-pretty text-muted-foreground">
-            Grade and refine the jade palette in OKLCH. Edit any step, drag the
+            Grade and refine the palette in OKLCH. Edit any step, drag the
             curves, check contrast and colour-vision, then export the scales or
             push a step into the theme.
           </p>
@@ -798,30 +752,6 @@ export function PalettePage() {
             aria-label="Palette tools"
             className="flex flex-wrap items-center gap-2"
           >
-            <div className="flex">
-              <Button
-                size="icon-sm"
-                variant="outline"
-                className="rounded-r-none"
-                aria-label="Undo"
-                title="Undo (⌘Z)"
-                disabled={!canUndo}
-                onClick={undo}
-              >
-                <Undo2Icon />
-              </Button>
-              <Button
-                size="icon-sm"
-                variant="outline"
-                className="-ml-px rounded-l-none"
-                aria-label="Redo"
-                title="Redo (⇧⌘Z)"
-                disabled={!canRedo}
-                onClick={redo}
-              >
-                <Redo2Icon />
-              </Button>
-            </div>
             <Select
               value={label}
               onValueChange={(value) => value && setLabel(value as LabelMode)}
@@ -895,102 +825,41 @@ export function PalettePage() {
             >
               Show originals
             </Toggle>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={<Button size="sm" variant="outline" />}
-              >
-                <EyeIcon data-icon="inline-start" />
-                Visible {visible.length + visibleKeys.length}/
-                {state.scales.length + state.keys.length}
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-60">
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Scales</DropdownMenuLabel>
-                  {state.scales.map((scale) => (
-                    <DropdownMenuCheckboxItem
-                      key={scale.id}
-                      checked={!scale.hidden}
-                      onCheckedChange={() => toggleScale(scale.id)}
-                    >
-                      <span
-                        className="size-3 rounded-sm border"
-                        style={{ background: toCss(scale.steps[8]) }}
-                      />
-                      {scale.name}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel>Key colours</DropdownMenuLabel>
-                  {state.keys.map((key) => (
-                    <DropdownMenuCheckboxItem
-                      key={key.id}
-                      checked={!key.hidden}
-                      onCheckedChange={() => toggleKey(key.id)}
-                    >
-                      <span
-                        className="size-3 rounded-sm border"
-                        style={{ background: toCss(key.color) }}
-                      />
-                      {key.name}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setAll(false)}>
-                  Show all
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setAll(true)}>
-                  Hide all
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
             <AddScale
               api={api}
               reference={reference}
               onAdded={(id) => select({ kind: "step", scale: id, step: 0 })}
             />
+            <RebuildDialog />
             <ExportDialog state={state} />
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={api.readOnly || JSON.stringify(state) === JSON.stringify(seedState)}
-              onClick={() => {
-                update(() => seedState)
-                setTarget(null)
-                toast("Palette reset to the starting colours", {
-                  action: { label: "Undo", onClick: undo },
-                })
-              }}
-            >
-              <RotateCcwIcon data-icon="inline-start" />
-              Reset all
-            </Button>
           </div>
+          <OffPaletteBanner />
         </header>
 
         <Section
           id="keys"
           title="Key colours"
-          description="The named colours the palette grows from, with your live theme tokens beside them. ≈ is the nearest step in the visible scales."
+          description="Each scale grows from one key colour, a step in that scale. Delete a scale and its key colour goes with it. Your live theme tokens sit beside them."
         >
           <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
-            {visibleKeys.map((item) => (
+            {state.scales.map((scale) => (
               <KeyCard
-                key={item.id}
-                item={item}
-                scales={state.scales}
+                key={scale.id}
+                scale={scale}
                 vision={vision}
-                selected={target?.kind === "key" && target.id === item.id}
-                onSelect={() => select({ kind: "key", id: item.id })}
-                onToggle={() => toggleKey(item.id)}
+                selected={
+                  target?.kind === "step" &&
+                  target.scale === scale.id &&
+                  target.step === keyIndex(scale)
+                }
+                onSelect={() =>
+                  select({ kind: "step", scale: scale.id, step: keyIndex(scale) })
+                }
+                onRename={(name) => renameScale(scale.id, name)}
+                onDelete={() => setDeletingScale(scale)}
               />
             ))}
           </div>
-          {hiddenKeys.length ? (
-            <HiddenLine items={hiddenKeys} onShow={toggleKey} noun="colours" />
-          ) : null}
           <div className="flex flex-col gap-3">
             <h3 className="text-sm font-medium">In the theme now</h3>
             <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
@@ -1012,46 +881,40 @@ export function PalettePage() {
         <Section
           id="scales"
           title="Scales"
-          description="Twelve steps per colour, light to dark. Click a step to edit it; arrow keys move around the grid. A strip under a step shows where it started."
         >
-          {visible.length ? (
+          {state.scales.length ? (
             <ScaleGrid
-              scales={visible}
+              scales={state.scales}
               target={target}
               onTarget={select}
-              onToggle={toggleScale}
+              onRename={renameScale}
+              onDelete={setDeletingScale}
               label={label}
               vision={vision}
               showRoles={showRoles}
               showOriginal={showOriginal}
               surface={surface}
+              links={links}
             />
           ) : (
             <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-              Every scale is hidden.
+              No scales yet. Add one, or rebuild the palette from your tokens.
             </p>
           )}
-          {hiddenScales.length ? (
-            <HiddenLine
-              items={hiddenScales}
-              onShow={toggleScale}
-              noun="scales"
-            />
-          ) : null}
-        </Section>
-
-        <Section
-          id="presets"
-          title="Theme presets"
-          description="Each preset maps these scales onto every shadcn colour token in light and dark: one neutral for surfaces, lines and text, one brand scale for primary, focus and charts, the danger, success, warning and info scales for the status tokens. It then moves along each scale until every pair meets its contrast target. Applying one changes the theme across the catalog, the same as the tuner on /system."
-        >
-          <PresetList />
+          <DeleteScaleDialog
+            scale={deletingScale}
+            onOpenChange={(open) => !open && setDeletingScale(null)}
+            onDeleted={() => {
+              if (target?.kind === "step" && target.scale === deletingScale?.id)
+                setTarget(null)
+            }}
+          />
         </Section>
 
         <Section
           id="analyse"
           title="Grade"
-          description={`Curves across the visible scales, and contrast and usage for ${activeScale?.name ?? "the selected scale"}.`}
+          description={`Curves across the scales, and contrast and usage for ${activeScale?.name ?? "the selected scale"}.`}
         >
           <Tabs defaultValue="curves" className="min-w-0 gap-4">
             <TabsList>
@@ -1061,7 +924,7 @@ export function PalettePage() {
             </TabsList>
             <TabsContent value="curves">
               <Curves
-                scales={visible}
+                scales={state.scales}
                 selected={activeScale?.id}
                 vision={vision}
                 reference={reference.lightness}
@@ -1131,29 +994,3 @@ export function PalettePage() {
   )
 }
 
-function HiddenLine({
-  items,
-  onShow,
-  noun,
-}: {
-  items: { id: string; name: string }[]
-  onShow: (id: string) => void
-  noun: string
-}) {
-  return (
-    <div className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-      <span>Hidden {noun}:</span>
-      {items.map((item) => (
-        <Button
-          key={item.id}
-          size="xs"
-          variant="outline"
-          onClick={() => onShow(item.id)}
-        >
-          <EyeIcon data-icon="inline-start" />
-          {item.name}
-        </Button>
-      ))}
-    </div>
-  )
-}

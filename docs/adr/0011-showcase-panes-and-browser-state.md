@@ -35,7 +35,7 @@ The palette page also renders only once the palette has been restored from the b
 
 ### Undo
 
-Text fields keep their own undo; sliders, buttons and swatches use the page's. The OKLCH control reports which channel moved, so a drag merges into one undo step.
+Text fields keep their own undo; sliders, buttons and swatches use the system's. The OKLCH control reports which channel moved, so a drag merges into one undo step. ADR 0026 covers how history records, names and merges steps.
 
 ### Leave guard
 

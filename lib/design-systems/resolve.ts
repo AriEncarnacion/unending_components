@@ -1,4 +1,4 @@
-import { toCss, type Scale } from "../palette.ts"
+import { toCss } from "../palette.ts"
 import {
   parsePaletteRef,
   parseTokenRef,
@@ -30,7 +30,7 @@ export function toVar(value: string): string {
 
 export function paletteVars(palette: Palette): Record<string, string> {
   const vars: Record<string, string> = {}
-  for (const scale of palette.scales.filter((s: Scale) => !s.hidden))
+  for (const scale of palette.scales)
     scale.steps.forEach((step, i) => (vars[`--${scale.id}-${i + 1}`] = toCss(step)))
   return vars
 }

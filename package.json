@@ -11,6 +11,7 @@
     "comments:report": "node scripts/comment-report.mjs",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --no-warnings --test \"lib/**/*.test.ts\"",
     "registry:theme": "node --experimental-strip-types --no-warnings scripts/sync-theme.mjs",
     "registry:index": "node scripts/build-catalog-index.mjs",
     "registry:build": "node --experimental-strip-types --no-warnings scripts/sync-theme.mjs && node scripts/build-catalog-index.mjs && npm run registry:systems",

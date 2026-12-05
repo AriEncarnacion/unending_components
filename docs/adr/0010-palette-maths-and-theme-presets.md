@@ -16,7 +16,7 @@
 - `deltaE` is Euclidean distance in OKLab, ×100, so 1 is roughly a just-noticeable step.
 - APCA uses a simple 2.4 exponent on the encoded channels. Lc is negative for light text on dark.
 - Colour-vision simulation follows Machado et al. 2009, at full severity, in linear RGB.
-- Step indexes in code (`Generator.index`, `primaryStep`) are 0-based. Palette refs (`palette:jade-8`) are 1-based.
+- Step indexes in code (`Generator.index`) are 0-based. Palette refs (`palette:jade-8`) are 1-based.
 - Step roles follow Radix, from "App background" at step 1 to "Text, high contrast" at step 12. They're used as column hints and in the usage preview.
 
 ### Scale generation
@@ -35,12 +35,16 @@ The neutral and status scales are tuned to sit with the jade palette. The neutra
 
 ### Theme presets
 
-`lib/theme-presets.ts` maps palette scales onto every stock shadcn colour token, for light and dark. It follows shadcn's recipe (one neutral for surfaces, lines and text; one brand colour for primary, ring and charts) and Radix step roles. It then enforces contrast by walking along the scale until each pair passes:
+Presets are a way to start a design system, not something to apply later. The New design system dialog offers shadcn default, each preset, and Duplicate, and shows each choice's light and dark preview and its scales side by side. The preset is recorded as the system's `origin`. After that the system is tuned like any other, and there's no way to swap presets.
 
-- **Primary:** the brand step, moved along the scale until it stands off the page (3:1) and carries its own text (4.5:1). `primaryStep` pins it when the brand colour must be exact. `accent` defaults to the neutral.
-- **Status colours** work like `destructive`: text and tints on the page.
-- **Charts:** each series takes the step that passes 3:1 against the page and is furthest from the series before it. A muted palette still separates by lightness as well as hue, which also helps readers with colour-vision deficiency. The preset checks list chart series against each other, not just against the page.
-- **Dark-mode lines** are translucent light, as in shadcn, so they suit any surface.
+`lib/theme-presets.ts` defines each preset (Signal, Khaki and Cobalt) as its own scales plus a step for each colour role, in light and dark:
+
+- **Its own scales.** A preset brings its scales into the new system along with their key colours, so it never depends on scales a system may have deleted. Each scale is a fixed 12-step ladder with the key at step 9, so the steps shown in the dialog are the ones the system gets.
+- **Explicit steps.** Each role (page, card, text, muted text, primary, secondary, accent, border, ring and five chart series) names a step, chosen by eye from reference images. The other tokens follow from those: card and popover share a step, the sidebar mirrors the page roles, and input matches border.
+- **Status colours** are picked, not named: each takes the first step of the system's danger, success, warning or info scale that reads at 4.5:1 on the page.
+- **Every colour token** becomes a palette ref, so the system starts fully linked.
+
+A few brand pairs fall short of WCAG targets on purpose: Signal's white text on orange, its orange against the light page, Khaki's tan text in dark, and the lime and cobalt chart series on Cobalt's pages. These are the colours the presets are named for. A system can move them once it's created.
 
 ### Contrast checks in the showcase
 

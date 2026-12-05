@@ -174,7 +174,7 @@ function InspectorRow({ label, htmlFor, hint, mixed, className, children, ...pro
       <FieldLabel htmlFor={htmlFor} className="flex-wrap gap-x-1 gap-y-0.5 text-xs font-normal text-muted-foreground">
         <span>{label}</span>
         {mixed ? (
-          <Badge variant="outline" className="h-4 px-1 text-[0.6875rem] font-normal">
+          <Badge variant="outline" className="h-4 px-1 text-xs font-normal">
             mixed
           </Badge>
         ) : null}

@@ -34,8 +34,8 @@ import { formatOklch, hexToOklch, parseOklch, toHex, toRGBA } from "@/lib/color"
 import { colorGroups, easings } from "@/lib/tokens"
 import { exportCss, themeDefaults, useTokens, type ThemeVar } from "@/components/showcase/token-overrides"
 import { InspectorPanel, InspectorRow, InspectorSection } from "@/registry/unending/inspector-panel/inspector-panel"
-import { PaletteSwatches, PresetList } from "@/components/showcase/palette/theme-presets"
-import { recipes } from "@/lib/theme-presets"
+import { PaletteSwatches } from "@/components/showcase/palette/palette-swatches"
+import { TokenLinkStatus, useTokenLink } from "@/components/showcase/palette/token-link"
 import { useDesignSystems } from "@/components/showcase/design-systems/provider"
 import { flowOptions, leadingOptions } from "@/lib/design-systems/type-scale"
 
@@ -50,7 +50,8 @@ function ColorEditor({ token, scheme }: { token: string; scheme: "light" | "dark
   const parsed = parseOklch(value)
   const rgba = toRGBA(value)
   const changed = tokens.overrides[scheme][token] !== undefined
-  const set = (next: string | undefined) => tokens.setColor(scheme, token, next)
+  const link = useTokenLink(scheme, token)
+  const set = link.set
   const id = (part: string) => `tune-${scheme}-${token}-${part}`
   const channel = (name: "l" | "c" | "h" | "alpha", label: string, max: number, step: number, display: (n: number) => string) =>
     parsed ? (
@@ -88,7 +89,7 @@ function ColorEditor({ token, scheme }: { token: string; scheme: "light" | "dark
         <Input
           aria-label={`${token} value`}
           className="font-mono text-xs"
-          value={value}
+          value={link.stored ?? value}
           onChange={(event) => set(event.target.value)}
         />
         <Button
@@ -108,6 +109,7 @@ function ColorEditor({ token, scheme }: { token: string; scheme: "light" | "dark
       {!parsed ? (
         <p className="text-xs text-muted-foreground">Not an oklch() value, so only the picker and text field apply.</p>
       ) : null}
+      <TokenLinkStatus link={link} />
     </div>
   )
 }
@@ -243,13 +245,6 @@ export function Tuner({
         <p className="p-4 text-sm text-muted-foreground">Loading tuner…</p>
       ) : (
         <>
-          <InspectorSection title="Presets" summary={`${recipes.length} built from /palette`} defaultOpen={false}>
-            <p className="text-xs text-muted-foreground text-pretty">
-              Each preset maps the palette scales onto every colour token in both schemes, shadcn-style, then moves along each
-              scale until text, controls, focus rings and charts meet their contrast targets.
-            </p>
-            <PresetList compact />
-          </InspectorSection>
 
           <InspectorSection title="Colour" summary={token} defaultOpen>
             <div className="flex items-center gap-2">

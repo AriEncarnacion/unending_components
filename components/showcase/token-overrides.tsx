@@ -3,6 +3,7 @@
 import * as React from "react"
 
 import { stockPalette, useDesignSystems } from "@/components/showcase/design-systems/provider"
+import { LINK_DISTANCE } from "@/lib/design-systems/links"
 import { paletteVars, resolveValue, scopedCss, type Palette } from "@/lib/design-systems/resolve"
 import { paletteRef } from "@/lib/design-systems/schema"
 import { stockFlow, stockTextSm, typeVars } from "@/lib/design-systems/type-scale"
@@ -51,9 +52,9 @@ type Context = {
   dark: Record<string, string>
   theme: Record<ThemeVar, string>
   fonts: { sans: FontOption[]; heading: FontOption[]; mono: FontOption[] }
-  setColor: (scheme: "light" | "dark", token: string, value: string | undefined) => void
+  setColor: (scheme: "light" | "dark", token: string, value: string | undefined, title?: string) => void
   setTheme: (name: ThemeVar, value: string | undefined) => void
-  setColors: (colors: { light: Record<string, string>; dark: Record<string, string> }) => void
+  setColors: (colors: { light: Record<string, string>; dark: Record<string, string> }, title?: string) => void
   reset: () => void
   changed: number
   stored: { light: Record<string, string>; dark: Record<string, string> }
@@ -80,8 +81,8 @@ export function toStored(value: string, palette: Palette): string {
   if (value.includes("/")) return value
   const color = parseColor(value)
   if (!color) return value
-  for (const scale of [...palette.scales].sort((a, b) => Number(a.hidden) - Number(b.hidden))) {
-    const i = scale.steps.findIndex((step) => deltaE(step, color) < 0.25)
+  for (const scale of palette.scales) {
+    const i = scale.steps.findIndex((step) => deltaE(step, color) < LINK_DISTANCE)
     if (i >= 0) return paletteRef(scale.id, i + 1)
   }
   return value
@@ -136,11 +137,8 @@ export function TokenOverridesProvider({
   const setScheme = (scheme: "light" | "dark", values: Record<string, string>, token: string, next: string | undefined) => {
     const copy = { ...values }
     if (next === undefined) delete copy[token]
-    else {
-      const value = toStored(next, palette)
-      if (resolveValue(value, palette) === baseTokens[scheme][token]) delete copy[token]
-      else copy[token] = value
-    }
+    else if (resolveValue(next, palette) === baseTokens[scheme][token]) delete copy[token]
+    else copy[token] = next
     return copy
   }
 
@@ -155,7 +153,7 @@ export function TokenOverridesProvider({
       Object.keys(overrides.light).length +
       Object.keys(overrides.dark).length +
       Object.keys(overrides.theme).length,
-    setColor: (scheme, token, next) =>
+    setColor: (scheme, token, next, title) =>
       update(
         (w) => ({
           ...w,
@@ -164,7 +162,7 @@ export function TokenOverridesProvider({
             tokens: { ...w.system.tokens, [scheme]: setScheme(scheme, w.system.tokens[scheme], token, next) },
           },
         }),
-        `color:${scheme}:${token}`
+        { key: `color:${scheme}:${token}`, title }
       ),
     setTheme: (name, next) =>
       update((w) => {
@@ -175,7 +173,7 @@ export function TokenOverridesProvider({
         else values[name] = name.startsWith("--font-") ? idOf(next) : next
         return { ...w, system: { ...w.system, tokens: { ...w.system.tokens, theme: values } } }
       }, `theme:${name}`),
-    setColors: (colors) =>
+    setColors: (colors, title) =>
       update((w) => {
         const diff = (scheme: "light" | "dark") =>
           Object.fromEntries(
@@ -184,9 +182,9 @@ export function TokenOverridesProvider({
               .filter(([token, value]) => resolveValue(value, w.system.palette) !== baseTokens[scheme][token])
           )
         return { ...w, system: { ...w.system, tokens: { ...w.system.tokens, light: diff("light"), dark: diff("dark") } } }
-      }),
+      }, { title }),
     reset: () =>
-      update((w) => ({ ...w, system: { ...w.system, tokens: { light: {}, dark: {}, theme: {} } } })),
+      update((w) => ({ ...w, system: { ...w.system, tokens: { light: {}, dark: {}, theme: {} } } }), { title: "Reset every token" }),
   }
 
   const knobValues = React.useMemo(

@@ -29,3 +29,9 @@ Why the code is the way it is. Code carries no comments (ADR 0001), so a choice 
 | [0023](0023-each-design-system-is-its-own-github-repo.md) | Each design system is its own GitHub repo |
 | [0024](0024-a-version-is-a-tag-that-never-moves.md) | A version is a tag that never moves |
 | [0025](0025-entries-size-by-their-container.md) | Entries size by their container, not the window |
+| [0026](0026-undo-history.md) | Undo history, the History board and the iframe bridge |
+| [0027](0027-palette-token-links.md) | Tokens link to palette steps, both ways |
+| [0028](0028-show-dont-describe.md) | Show visual choices side by side, don't describe them |
+| [0029](0029-delete-not-hide.md) | Palette scales and key colours are deleted, not hidden |
+| [0030](0030-text-sizes-come-from-the-type-scale.md) | Text sizes come from the type scale |
+| [0031](0031-key-colours-are-scale-keys.md) | Key colours are their scales' key steps |

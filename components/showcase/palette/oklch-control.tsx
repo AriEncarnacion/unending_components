@@ -166,7 +166,7 @@ export function OklchControl({
       </div>
       <button
         type="button"
-        className="-mt-1 self-start rounded font-mono text-[0.7rem] text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+        className="-mt-1 self-start rounded font-mono text-xs text-muted-foreground hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         onClick={() => copy(toCss(value))}
         title="Copy oklch()"
       >

@@ -70,11 +70,11 @@ function Swatch({
         <ContrastBadge fg={role.on ? values[role.on] : values[role.token]} bg={role.on ? values[role.token] : against} mounted={mounted} />
       </span>
       <span className="flex flex-col gap-0.5 px-3 py-2" style={{ color: "var(--foreground)" }}>
-        <span className="font-mono text-[0.6875rem] break-all" style={{ color: "var(--muted-foreground)" }}>
+        <span className="font-mono text-xs break-all" style={{ color: "var(--muted-foreground)" }}>
           {values[role.token]}
         </span>
         {role.on ? (
-          <span className="font-mono text-[0.6875rem] break-all" style={{ color: "var(--muted-foreground)" }}>
+          <span className="font-mono text-xs break-all" style={{ color: "var(--muted-foreground)" }}>
             on: {values[role.on]}
           </span>
         ) : null}

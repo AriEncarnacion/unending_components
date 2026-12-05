@@ -35,7 +35,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { clearLegacyOverrides, readLegacyOverrides, toStored, type FontOption } from "@/components/showcase/token-overrides"
-import { semanticScales, type KeyColor, type Scale } from "@/lib/palette"
+import { semanticScales, type Scale } from "@/lib/palette"
 
 import { describeChanges } from "./changes"
 import { useDesignSystems } from "./provider"
@@ -43,58 +43,6 @@ import { ShipDialogContent, useShip, useShipping } from "./ship"
 
 export function UnsavedDot({ className }: { className?: string }) {
   return <span aria-label="Unsaved changes" className={cn("size-1.5 shrink-0 rounded-full bg-primary", className)} />
-}
-
-export function NewSystemDialog({
-  open,
-  onOpenChange,
-  from,
-  onCreated,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  from?: { id: string; name: string }
-  onCreated: (id: string) => void
-}) {
-  const ds = useDesignSystems()
-  const [name, setName] = React.useState(() => ds.uniqueName(from ? `${from.name} copy` : "New design system"))
-  const submit = (event: React.FormEvent) => {
-    event.preventDefault()
-    const trimmed = name.trim()
-    if (!trimmed) return
-    const id = ds.create(ds.uniqueName(trimmed), from ? { kind: "duplicate", from: from.id } : { kind: "stock" })
-    onOpenChange(false)
-    onCreated(id)
-  }
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          <DialogHeader>
-            <DialogTitle>{from ? `Duplicate ${from.name}` : "New design system"}</DialogTitle>
-            <DialogDescription>
-              {from
-                ? "Copies its palette, tokens and every entry tuning."
-                : "Starts on the shadcn base with the starting palette to work from."}{" "}
-              It&apos;s a draft until you save it.
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor="new-system-name">Name</FieldLabel>
-            <Input id="new-system-name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-          </Field>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={!name.trim()}>
-              {from ? "Duplicate" : "Create"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
 }
 
 export function RenameDialog({
@@ -301,7 +249,7 @@ export function MigrationDialog({ fonts, onCreated }: { fonts: FontOption[]; onC
 
   const migrate = () => {
     const overrides = readLegacyOverrides() ?? { light: {}, dark: {}, theme: {} }
-    let palette: { version?: number; scales: Scale[]; keys: KeyColor[] } | null = null
+    let palette: { version?: number; scales: Scale[] } | null = null
     try {
       palette = JSON.parse(localStorage.getItem("unending:palette") ?? "null")
     } catch {}
@@ -310,13 +258,13 @@ export function MigrationDialog({ fonts, onCreated }: { fonts: FontOption[]; onC
       kind: "stock",
       build: (system) => {
         let next = system
-        if (palette?.scales && palette.keys) {
+        if (palette?.scales) {
           let scales = palette.scales
           if ((palette.version ?? 1) < 2) {
             const have = new Set(scales.map((s) => s.id))
             scales = [...scales, ...semanticScales.filter((s) => !have.has(s.id))]
           }
-          next = { ...next, palette: { scales, keys: palette.keys } }
+          next = { ...next, palette: { scales } }
         }
         const stored = (scheme: "light" | "dark") =>
           Object.fromEntries(Object.entries(overrides[scheme]).map(([token, value]) => [token, toStored(value, next.palette)]))

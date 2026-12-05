@@ -5,10 +5,7 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   CopyPlusIcon,
-  EyeIcon,
-  EyeOffIcon,
   RotateCcwIcon,
-  SparklesIcon,
   Trash2Icon,
   WandSparklesIcon,
 } from "lucide-react"
@@ -37,10 +34,7 @@ import {
   deltaE,
   generate,
   parseColor,
-  scaleFromKey,
-  seedKeys,
   seedScales,
-  slug,
   smooth,
   STEPS,
   stepRoles,
@@ -56,10 +50,14 @@ import { colorGroups } from "@/lib/tokens"
 import { InspectorPanel, InspectorRow, InspectorSection } from "@/registry/unending/inspector-panel/inspector-panel"
 
 import { copy, OklchControl } from "./oklch-control"
+import { CompareSwatches } from "./compare"
+import { TokenLinkStatus, useTokenLink } from "./token-link"
 import { useDesignSystems } from "@/components/showcase/design-systems/provider"
-import { safeScaleId, scaleReferences } from "@/lib/design-systems/schema"
+import { paletteRef } from "@/lib/design-systems/schema"
+import { slotKey, slotName, slotsLinkedTo } from "@/lib/design-systems/links"
 
-import { mapKey, mapScale, uniqueId, type PaletteApi } from "./use-palette"
+import { DeleteScaleDialog } from "./palette-items"
+import { mapScale, uniqueId, type PaletteApi } from "./use-palette"
 
 export type ThemeToken = "background" | "primary" | "foreground"
 export const themeTokens: { token: ThemeToken; label: string }[] = [
@@ -70,7 +68,6 @@ export const themeTokens: { token: ThemeToken; label: string }[] = [
 
 export type Target =
   | { kind: "step"; scale: string; step: number }
-  | { kind: "key"; id: string }
   | { kind: "token"; token: ThemeToken }
 
 type Reference = { lightness: number[]; chroma: number[] }
@@ -84,7 +81,6 @@ export function useScheme(): "light" | "dark" {
 
 export function nearestSteps(color: Oklch, scales: Scale[], count = 3) {
   return scales
-    .filter((scale) => !scale.hidden)
     .flatMap((scale) => scale.steps.map((step, i) => ({ scale, i, step, delta: deltaE(color, step) })))
     .sort((a, b) => a.delta - b.delta)
     .slice(0, count)
@@ -141,16 +137,18 @@ function NearestList({
   action: string
 }) {
   const nearest = nearestSteps(color, scales)
-  if (!nearest.length) return <p className="text-xs text-muted-foreground">No visible scales.</p>
+  if (!nearest.length) return <p className="text-xs text-muted-foreground">No scales.</p>
   return (
     <ul className="flex flex-col gap-1">
-      {nearest.map(({ scale, i, step, delta }) => (
+      {nearest.map(({ scale, i, step }) => (
         <li key={`${scale.id}-${i}`} className="flex items-center gap-2 text-xs">
-          <span className="size-4 shrink-0 rounded-sm border" style={{ background: toCss(step) }} />
+          <span aria-hidden className="flex h-8 w-16 shrink-0 overflow-hidden rounded-sm border">
+            <span className="flex-1" style={{ background: toCss(color) }} />
+            <span className="flex-1" style={{ background: toCss(step) }} />
+          </span>
           <span className="min-w-0 flex-1 truncate">
             {scale.name} {i + 1}
           </span>
-          <span className="font-mono text-muted-foreground tabular-nums">ΔE {delta.toFixed(1)}</span>
           <Button size="xs" variant="outline" onClick={() => onPick(scale, i)}>
             {action}
           </Button>
@@ -165,16 +163,14 @@ const allTokens = colorGroups.map((group) => ({
   tokens: group.roles.flatMap((role) => [role.token, ...(role.on ? [role.on] : [])]),
 }))
 
-function UseInTheme({ color, name }: { color: Oklch; name: string }) {
+function UseInTheme({ value, name }: { value: string; name: string }) {
   const tokens = useTokens()
   const scheme = useScheme()
+  const { undo } = useDesignSystems()
   const [other, setOther] = React.useState("secondary")
   const apply = (token: string) => {
-    const previous = tokens.overrides[scheme][token]
-    tokens.setColor(scheme, token, toCss(color))
-    toast(`${token} (${scheme}) is now ${name}`, {
-      action: { label: "Undo", onClick: () => tokens.setColor(scheme, token, previous) },
-    })
+    tokens.setColor(scheme, token, value, `Set ${token} (${scheme}) to ${name}`)
+    toast(`${token} (${scheme}) is now ${name}`, { action: { label: "Undo", onClick: undo } })
   }
   return (
     <div className="flex flex-col gap-2">
@@ -243,7 +239,7 @@ function GeneratorControls({ scale, api, reference }: { scale: Scale; api: Palet
   return (
     <>
       <p className="text-xs text-muted-foreground">
-        Moving any of these rebuilds all 12 steps from the key colour, on the lightness and chroma curves of the visible scales.
+        Moving any of these rebuilds all 12 steps from the key colour, on the lightness and chroma curves of the scales.
         Hand edits to steps are replaced; ⌘Z brings them back.
       </p>
       <OklchControl
@@ -301,8 +297,8 @@ function ScaleTools({
   reference: Reference
   onTarget: (target: Target | null) => void
 }) {
-  const ds = useDesignSystems()
   const { update, state } = api
+  const [deleting, setDeleting] = React.useState(false)
   const index = state.scales.findIndex((s) => s.id === scale.id)
   const steps = (fn: (steps: Oklch[]) => Oklch[], mergeKey?: string) =>
     update((s) => mapScale(s, scale.id, (sc) => ({ ...sc, steps: fn(sc.steps) })), mergeKey && `${scale.id}-${mergeKey}`)
@@ -345,19 +341,11 @@ function ScaleTools({
           <Button
             size="sm"
             variant="outline"
-            onClick={() => update((s) => mapScale(s, scale.id, (sc) => ({ ...sc, hidden: !sc.hidden })))}
-          >
-            {scale.hidden ? <EyeIcon data-icon="inline-start" /> : <EyeOffIcon data-icon="inline-start" />}
-            {scale.hidden ? "Show" : "Hide"}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
             onClick={() => {
               const id = uniqueId(`${scale.id}-copy`, state.scales.map((s) => s.id))
               update((s) => {
                 const scales = [...s.scales]
-                scales.splice(index + 1, 0, { ...scale, id, name: `${scale.name} copy`, original: scale.steps, hidden: false })
+                scales.splice(index + 1, 0, { ...scale, id, name: `${scale.name} copy`, original: scale.steps })
                 return { ...s, scales }
               })
               onTarget({ kind: "step", scale: id, step })
@@ -372,7 +360,7 @@ function ScaleTools({
             onClick={() => {
               const seed = seedScales.find((s) => s.id === scale.id)
               update((s) =>
-                mapScale(s, scale.id, (sc) => (seed ? { ...seed, name: sc.name, hidden: sc.hidden } : { ...sc, steps: sc.original }))
+                mapScale(s, scale.id, (sc) => (seed ? { ...seed, name: sc.name } : { ...sc, steps: sc.original }))
               )
             }}
           >
@@ -383,23 +371,17 @@ function ScaleTools({
             size="sm"
             variant="ghost"
             className="text-destructive"
-            onClick={() => {
-              const uses = ds.active ? scaleReferences(ds.active, scale.id) : []
-              if (uses.length) {
-                toast.error(`${scale.name} is in use`, {
-                  description: `Point these at another colour first: ${uses.slice(0, 6).join(", ")}${uses.length > 6 ? `, and ${uses.length - 6} more` : ""}.`,
-                })
-                return
-              }
-              update((s) => ({ ...s, scales: s.scales.filter((sc) => sc.id !== scale.id) }))
-              onTarget(null)
-              toast(`Deleted ${scale.name}`, { action: { label: "Undo", onClick: api.undo } })
-            }}
+            onClick={() => setDeleting(true)}
           >
             <Trash2Icon data-icon="inline-start" />
             Delete
           </Button>
         </div>
+        <DeleteScaleDialog
+          scale={deleting ? scale : null}
+          onOpenChange={setDeleting}
+          onDeleted={() => onTarget(null)}
+        />
       </InspectorSection>
 
       <InspectorSection title="Adjust the whole scale" defaultOpen>
@@ -414,7 +396,7 @@ function ScaleTools({
           <Button
             size="sm"
             variant="outline"
-            title="Set each step's lightness to the mean of the visible scales at that step"
+            title="Set each step's lightness to the mean of the scales at that step"
             onClick={() => steps((list) => list.map((c, i) => ({ ...c, l: reference.lightness[i] })))}
           >
             Match lightness
@@ -486,6 +468,29 @@ function ScaleTools({
   )
 }
 
+function LinkedTokens({ scale, step }: { scale: Scale; step: number }) {
+  const { active } = useDesignSystems()
+  const slots = active ? slotsLinkedTo(active.system, scale.id, step + 1, active.entries) : []
+  return (
+    <InspectorSection title="Linked tokens" summary={String(slots.length)}>
+      {slots.length ? (
+        <ul className="flex flex-col gap-1">
+          {slots.map((slot) => (
+            <li key={slotKey(slot)} className="font-mono text-xs">
+              {slotName(slot)}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-xs text-muted-foreground">No token uses this step. Editing it changes only the palette.</p>
+      )}
+      {slots.length ? (
+        <p className="text-xs text-muted-foreground">Editing this step changes every token listed here.</p>
+      ) : null}
+    </InspectorSection>
+  )
+}
+
 function StepEditor({
   scale,
   step,
@@ -525,12 +530,14 @@ function StepEditor({
         </div>
         <OklchControl label={`${scale.name} ${step + 1}`} value={color} onChange={setStep} />
         {changed ? (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="size-4 shrink-0 rounded-sm border" style={{ background: toCss(original) }} />
-            <span className="flex-1">
-              Was {toHex(original)} · ΔE {deltaE(color, original).toFixed(1)}
-            </span>
-            <Button size="xs" variant="ghost" onClick={() => setStep(original, "reset")}>
+          <div className="flex flex-col gap-2">
+            <CompareSwatches
+              items={[
+                { label: "Was", detail: toHex(original), color: original },
+                { label: "Now", detail: toHex(color), color },
+              ]}
+            />
+            <Button size="xs" variant="ghost" className="w-fit" onClick={() => setStep(original, "reset")}>
               <RotateCcwIcon data-icon="inline-start" />
               Restore
             </Button>
@@ -556,94 +563,10 @@ function StepEditor({
         </p>
       </InspectorSection>
       <InspectorSection title="Use in theme">
-        <UseInTheme color={color} name={`${scale.name} ${step + 1}`} />
+        <UseInTheme value={paletteRef(scale.id, step + 1)} name={`${scale.name} ${step + 1}`} />
       </InspectorSection>
+      <LinkedTokens scale={scale} step={step} />
       <ScaleTools scale={scale} step={step} api={api} reference={reference} onTarget={onTarget} />
-    </>
-  )
-}
-
-function KeyEditor({
-  id,
-  api,
-  reference,
-  onTarget,
-}: {
-  id: string
-  api: PaletteApi
-  reference: Reference
-  onTarget: (target: Target | null) => void
-}) {
-  const { state, update } = api
-  const key = state.keys.find((k) => k.id === id)!
-  const set = (next: Oklch, channel?: string) => update((s) => mapKey(s, id, (k) => ({ ...k, color: next })), `key-${id}-${channel}`)
-  return (
-    <>
-      <InspectorSection title="Colour" summary={toHex(key.color)}>
-        <InspectorRow label="Name" htmlFor={`key-name-${id}`}>
-          <Input
-            id={`key-name-${id}`}
-            className="h-8"
-            value={key.name}
-            onChange={(event) => update((s) => mapKey(s, id, (k) => ({ ...k, name: event.target.value })), `keyname-${id}`)}
-          />
-        </InspectorRow>
-        <OklchControl label={key.name} value={key.color} onChange={set} />
-        <div className="flex flex-wrap gap-1.5">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              const scaleId = uniqueId(safeScaleId(slug(key.name)), state.scales.map((s) => s.id))
-              update((s) => ({ ...s, scales: [...s.scales, scaleFromKey(scaleId, key.name, key.color, reference)] }))
-              onTarget({ kind: "step", scale: scaleId, step: 0 })
-              toast(`Made a ${key.name} scale`)
-            }}
-          >
-            <SparklesIcon data-icon="inline-start" />
-            Make a scale
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => update((s) => mapKey(s, id, (k) => ({ ...k, hidden: !k.hidden })))}>
-            {key.hidden ? <EyeIcon data-icon="inline-start" /> : <EyeOffIcon data-icon="inline-start" />}
-            {key.hidden ? "Show" : "Hide"}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={deltaE(key.color, key.original) < 0.05}
-            onClick={() => set(key.original, "reset")}
-          >
-            <RotateCcwIcon data-icon="inline-start" />
-            Reset
-          </Button>
-          {!seedKeys.some((k) => k.id === id) ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-destructive"
-              onClick={() => {
-                update((s) => ({ ...s, keys: s.keys.filter((k) => k.id !== id) }))
-                onTarget(null)
-              }}
-            >
-              <Trash2Icon data-icon="inline-start" />
-              Delete
-            </Button>
-          ) : null}
-        </div>
-      </InspectorSection>
-      <InspectorSection title="Nearest steps">
-        <NearestList
-          color={key.color}
-          scales={state.scales}
-          action="Snap"
-          onPick={(scale, i) => set(scale.steps[i], "snap")}
-        />
-        <p className="text-xs text-muted-foreground">Snap sets this key colour to the step. Click a step in the grid to edit it.</p>
-      </InspectorSection>
-      <InspectorSection title="Use in theme">
-        <UseInTheme color={key.color} name={key.name} />
-      </InspectorSection>
     </>
   )
 }
@@ -651,6 +574,7 @@ function KeyEditor({
 function TokenEditor({ token, api }: { token: ThemeToken; api: PaletteApi }) {
   const tokens = useTokens()
   const scheme = useScheme()
+  const link = useTokenLink(scheme, token)
   const value = tokens[scheme][token] ?? ""
   const color = parseColor(value)
   const changed = tokens.overrides[scheme][token] !== undefined
@@ -662,7 +586,7 @@ function TokenEditor({ token, api }: { token: ThemeToken; api: PaletteApi }) {
           edit the other scheme.
         </p>
         {color ? (
-          <OklchControl label={token} value={color} onChange={(next) => tokens.setColor(scheme, token, toCss(next))} />
+          <OklchControl label={token} value={color} onChange={(next) => link.set(toCss(next))} />
         ) : (
           <p className="font-mono text-xs">{value}</p>
         )}
@@ -670,6 +594,7 @@ function TokenEditor({ token, api }: { token: ThemeToken; api: PaletteApi }) {
           <RotateCcwIcon data-icon="inline-start" />
           Back to the stock theme value
         </Button>
+        <TokenLinkStatus link={link} />
       </InspectorSection>
       {color ? (
         <InspectorSection title="Nearest steps">
@@ -677,7 +602,7 @@ function TokenEditor({ token, api }: { token: ThemeToken; api: PaletteApi }) {
             color={color}
             scales={api.state.scales}
             action="Use"
-            onPick={(scale, i) => tokens.setColor(scheme, token, toCss(scale.steps[i]))}
+            onPick={(scale, i) => tokens.setColor(scheme, token, paletteRef(scale.id, i + 1), `Linked ${token} (${scheme}) to ${scale.name} ${i + 1}`)}
           />
         </InspectorSection>
       ) : null}
@@ -700,18 +625,11 @@ export function PaletteEditor({
 }) {
   const scheme = useScheme()
   const scale = target?.kind === "step" ? api.state.scales.find((s) => s.id === target.scale) : undefined
-  const key = target?.kind === "key" ? api.state.keys.find((k) => k.id === target.id) : undefined
 
   if (target?.kind === "step" && scale)
     return (
       <InspectorPanel key={`${scale.id}-${target.step}`} className={className} kind="Scale step" title={`${scale.name} ${target.step + 1}`}>
         <StepEditor scale={scale} step={target.step} api={api} reference={reference} onTarget={onTarget} />
-      </InspectorPanel>
-    )
-  if (target?.kind === "key" && key)
-    return (
-      <InspectorPanel key={key.id} className={className} kind="Key colour" title={key.name}>
-        <KeyEditor id={key.id} api={api} reference={reference} onTarget={onTarget} />
       </InspectorPanel>
     )
   if (target?.kind === "token")

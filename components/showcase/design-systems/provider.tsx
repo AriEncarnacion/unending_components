@@ -3,12 +3,15 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 
+import { paletteFromStock } from "@/lib/design-systems/links"
+import { baseTokens } from "@/lib/tokens"
+
 import {
   emptyEntryTuning,
   idPattern,
   isEmptyTuning,
-  serialize,
   reservedSystemIds,
+  scalesOnly,
   STOCK_ID,
   type Committed,
   type Draft,
@@ -18,13 +21,40 @@ import {
   type SystemFile,
   type Working,
 } from "@/lib/design-systems/schema"
-import { seedKeys, seedScales, slug } from "@/lib/palette"
+import {
+  canRedo as historyCanRedo,
+  canUndo as historyCanUndo,
+  commit as commitStep,
+  discard as discardStep,
+  jump as jumpHistory,
+  markSaved,
+  present,
+  redo as redoHistory,
+  remote as remoteStep,
+  replacePresent,
+  sameWorking,
+  start as startHistory,
+  undo as undoHistory,
+  type History,
+} from "@/lib/design-systems/history"
+import { slug } from "@/lib/palette"
+
+import {
+  continuesGesture,
+  endGesture,
+  historySnapshot,
+  isTextField,
+  openGesture,
+  setHistory,
+  subscribeHistories,
+  watchGestures,
+} from "./history-store"
 
 const DRAFT_PREFIX = "unending:draft:"
-const LIMIT = 100
-const MERGE_MS = 800
+const HOST_FLAG = "__unendingHistoryHost"
+const MESSAGE = "unending:history"
 
-export const stockPalette: SystemFile["palette"] = { scales: seedScales, keys: seedKeys }
+export const stockPalette: SystemFile["palette"] = paletteFromStock(baseTokens)
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
@@ -37,7 +67,28 @@ export type CreateFrom =
   | { kind: "duplicate"; from: string }
   | { kind: "preset"; preset: string; build: (system: SystemFile) => SystemFile }
 
-type History = { past: Working[]; future: Working[] }
+export type StepOptions = string | { key?: string; title?: string }
+
+type FrameMessage =
+  | { type: typeof MESSAGE; action: "commit"; id: string; working: Working; step?: StepOptions }
+  | { type: typeof MESSAGE; action: "undo" | "redo" }
+
+type HostWindow = Window & { [HOST_FLAG]?: boolean }
+
+function findHost(): HostWindow | null {
+  if (window.parent === window) return null
+  try {
+    const parent = window.parent as HostWindow
+    return parent[HOST_FLAG] ? parent : null
+  } catch {
+    return null
+  }
+}
+
+const subscribeNothing = () => () => {}
+const noHost = () => null
+
+const isMac = () => /Mac|iPhone|iPad/.test(navigator.userAgent)
 
 export type SaveResult =
   | { ok: true }
@@ -54,11 +105,13 @@ type Api = {
   workingFor: (id: string) => Working | null
   missing: boolean
   readOnly: boolean
-  update: (recipe: (working: Working) => Working, mergeKey?: string) => void
+  update: (recipe: (working: Working) => Working, step?: StepOptions) => void
   undo: () => void
   redo: () => void
+  jumpTo: (position: number) => void
   canUndo: boolean
   canRedo: boolean
+  history: History | null
   select: (id: string) => void
   href: (path?: string) => string
   create: (name: string, start: CreateFrom) => string
@@ -90,7 +143,7 @@ function readDrafts(): Record<string, Draft> {
       const key = localStorage.key(i)
       if (!key?.startsWith(DRAFT_PREFIX)) continue
       const draft = JSON.parse(localStorage.getItem(key) ?? "null") as Draft | null
-      if (draft?.version === 1 && draft.system?.id) drafts[draft.system.id] = draft
+      if (draft?.version === 1 && draft.system?.id) drafts[draft.system.id] = { ...draft, system: scalesOnly(draft.system) }
     }
   } catch {}
   return drafts
@@ -138,8 +191,6 @@ function setDraft(id: string, draft: Draft | null) {
   emitDrafts()
 }
 
-const same = (a: Working, b: Working) => serialize({ s: a.system, e: a.entries }) === serialize({ s: b.system, e: b.entries })
-
 function tidy(working: Working): Working {
   const entries = Object.fromEntries(Object.entries(working.entries).filter(([, tuning]) => !isEmptyTuning(tuning)))
   return Object.keys(entries).length === Object.keys(working.entries).length ? working : { ...working, entries }
@@ -159,8 +210,9 @@ export function DesignSystemsProvider({
   const stored = React.useSyncExternalStore(subscribeDrafts, draftSnapshot, () => null)
   const restored = stored !== null
   const drafts = stored ?? noDrafts
-  const [histories, setHistories] = React.useState<Record<string, History>>({})
-  const last = React.useRef<{ key?: string; at: number }>({ at: 0 })
+  const histories = React.useSyncExternalStore(subscribeHistories, historySnapshot, historySnapshot)
+  const frameHost = React.useSyncExternalStore(subscribeNothing, findHost, noHost)
+  const [announcement, setAnnouncement] = React.useState("")
   const onReadOnlyEdit = React.useRef<(() => void) | null>(null)
   const setReadOnlyHandler = React.useCallback((handler: (() => void) | null) => {
     onReadOnlyEdit.current = handler
@@ -185,7 +237,7 @@ export function DesignSystemsProvider({
 
   const select = React.useCallback(
     (id: string) => {
-      last.current = { at: 0 }
+      endGesture()
       router.push(`/${id}/system`)
     },
     [router]
@@ -195,7 +247,7 @@ export function DesignSystemsProvider({
   const putWorking = React.useCallback(
     (id: string, working: Working, savedHash?: string) => {
       const saved = committedFor(id)
-      if (saved && same(saved, working)) {
+      if (saved && sameWorking(saved, working)) {
         setDraft(id, null)
         return
       }
@@ -209,53 +261,137 @@ export function DesignSystemsProvider({
     [committedFor]
   )
 
+  const synced = React.useCallback((id: string, current: Working): History => {
+    const history = historySnapshot()[id]
+    if (!history) return startHistory(current)
+    const now = present(history)
+    if (now.system === current.system && now.entries === current.entries) return history
+    return sameWorking(now, current) ? replacePresent(history, current) : remoteStep(history, current)
+  }, [])
+
+  const commitTo = React.useCallback(
+    (id: string, next: Working, step: StepOptions = {}) => {
+      const current = workingFor(id)
+      if (!current) return
+      const { key, title } = typeof step === "string" ? { key: step, title: undefined } : step
+      const tidied = tidy(next)
+      if (tidied === current || sameWorking(tidied, current)) return
+      const history = commitStep(synced(id, current), tidied, { merge: continuesGesture(id, key), title })
+      openGesture(id, key)
+      setHistory(id, history)
+      putWorking(id, tidied)
+    },
+    [workingFor, synced, putWorking]
+  )
+
   const update = React.useCallback(
-    (recipe: (working: Working) => Working, mergeKey?: string) => {
+    (recipe: (working: Working) => Working, step?: StepOptions) => {
       if (!active) {
         onReadOnlyEdit.current?.()
         return
       }
-      const next = tidy(recipe(active))
-      if (next === active || same(next, active)) return
-      const now = Date.now()
-      const merge = mergeKey !== undefined && last.current.key === mergeKey && now - last.current.at < MERGE_MS
-      last.current = { key: mergeKey, at: now }
-      const id = active.system.id
-      setHistories((h) => {
-        const history = h[id] ?? { past: [], future: [] }
-        return {
-          ...h,
-          [id]: { past: merge ? history.past : [...history.past.slice(-LIMIT + 1), active], future: [] },
-        }
-      })
-      putWorking(id, next)
+      const next = recipe(active)
+      if (next === active) return
+      if (frameHost) {
+        const message: FrameMessage = { type: MESSAGE, action: "commit", id: active.system.id, working: next, step }
+        frameHost.postMessage(message, window.location.origin)
+        return
+      }
+      commitTo(active.system.id, next, step)
     },
-    [active, putWorking]
+    [active, frameHost, commitTo]
   )
 
   const activeKey = active?.system.id
-  const history = React.useMemo<History>(
-    () => (activeKey ? (histories[activeKey] ?? { past: [], future: [] }) : { past: [], future: [] }),
-    [activeKey, histories]
+  const history = activeKey ? (histories[activeKey] ?? null) : null
+
+  const move = React.useCallback(
+    (change: (history: History) => History) => {
+      if (!active) return false
+      const id = active.system.id
+      if (!historySnapshot()[id]) return false
+      const before = synced(id, active)
+      const after = change(before)
+      endGesture()
+      setHistory(id, after)
+      if (after.position === before.position) return false
+      putWorking(id, present(after))
+      const forward = after.position > before.position
+      const moved = Math.abs(after.position - before.position)
+      const step = forward ? after.steps[after.position - 1] : before.steps[before.position - 1]
+      const landed = after.position === 0 ? "Session start" : after.steps[after.position - 1].label.title
+      setAnnouncement(
+        moved > 1 ? `${forward ? "Went forward" : "Went back"} to ${landed}` : `${forward ? "Redid" : "Undid"} ${step.label.title}`
+      )
+      return true
+    },
+    [active, synced, putWorking]
   )
 
-  const undo = React.useCallback(() => {
-    if (!active || !history.past.length) return
-    const id = active.system.id
-    const previous = history.past[history.past.length - 1]
-    last.current = { at: 0 }
-    setHistories((h) => ({ ...h, [id]: { past: history.past.slice(0, -1), future: [active, ...history.future] } }))
-    putWorking(id, previous)
-  }, [active, history, putWorking])
+  const toHost = React.useCallback(
+    (action: "undo" | "redo") => {
+      if (!frameHost) return false
+      const message: FrameMessage = { type: MESSAGE, action }
+      frameHost.postMessage(message, window.location.origin)
+      return true
+    },
+    [frameHost]
+  )
 
-  const redo = React.useCallback(() => {
-    if (!active || !history.future.length) return
+  const undoStep = React.useCallback(() => toHost("undo") || move(undoHistory), [toHost, move])
+  const redoStep = React.useCallback(() => toHost("redo") || move(redoHistory), [toHost, move])
+  const undo = React.useCallback(() => void undoStep(), [undoStep])
+  const redo = React.useCallback(() => void redoStep(), [redoStep])
+  const jumpTo = React.useCallback((position: number) => void move((h) => jumpHistory(h, position)), [move])
+
+  React.useEffect(() => watchGestures(), [])
+
+  React.useEffect(() => {
+    if (!active || frameHost) return
     const id = active.system.id
-    const next = history.future[0]
-    last.current = { at: 0 }
-    setHistories((h) => ({ ...h, [id]: { past: [...history.past, active], future: history.future.slice(1) } }))
-    putWorking(id, next)
-  }, [active, history, putWorking])
+    const current = historySnapshot()[id]
+    if (!current) return
+    const next = synced(id, active)
+    if (next !== current) setHistory(id, next)
+  }, [active, frameHost, synced])
+
+  const onFrameMessage = React.useEffectEvent((event: MessageEvent) => {
+    if (event.origin !== window.location.origin) return
+    const data = event.data as FrameMessage | null
+    if (data?.type !== MESSAGE) return
+    if (data.action === "commit") commitTo(data.id, data.working, data.step)
+    else if (data.action === "undo") undoStep()
+    else redoStep()
+  })
+
+  React.useEffect(() => {
+    if (frameHost) return
+    const self = window as HostWindow
+    self[HOST_FLAG] = true
+    const listener = (event: MessageEvent) => onFrameMessage(event)
+    window.addEventListener("message", listener)
+    return () => {
+      self[HOST_FLAG] = false
+      window.removeEventListener("message", listener)
+    }
+  }, [frameHost])
+
+  const onShortcut = React.useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.isComposing || event.altKey) return
+    const mac = isMac()
+    if (mac ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey) return
+    const key = event.key.toLowerCase()
+    const wantsUndo = key === "z" && !event.shiftKey
+    const wantsRedo = (key === "z" && event.shiftKey) || (!mac && key === "y" && !event.shiftKey)
+    if ((!wantsUndo && !wantsRedo) || isTextField(event.target)) return
+    if (wantsRedo ? redoStep() : undoStep()) event.preventDefault()
+  })
+
+  React.useEffect(() => {
+    const listener = (event: KeyboardEvent) => onShortcut(event)
+    window.addEventListener("keydown", listener)
+    return () => window.removeEventListener("keydown", listener)
+  }, [])
 
   const ids = React.useMemo(() => {
     const all = new Set([...committed.map((c) => c.system.id), ...Object.keys(drafts)])
@@ -324,20 +460,23 @@ export function DesignSystemsProvider({
     (id: string, name: string) => {
       const working = workingFor(id)
       if (!working || !name.trim()) return
-      putWorking(id, { ...working, system: { ...working.system, name: name.trim() } })
+      commitTo(id, { ...working, system: { ...working.system, name: name.trim() } })
     },
-    [workingFor, putWorking]
+    [workingFor, commitTo]
   )
 
   const discard = React.useCallback(
     (id: string) => {
+      const saved = committedFor(id)
+      const current = workingFor(id)
+      endGesture()
+      setHistory(id, saved && current ? discardStep(synced(id, current), { system: saved.system, entries: saved.entries }) : null)
       setDraft(id, null)
-      setHistories((h) => ({ ...h, [id]: { past: [], future: [] } }))
     },
-    []
+    [committedFor, workingFor, synced]
   )
 
-  const post = React.useCallback(async (body: unknown): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> => {
+  const request = React.useCallback(async (body: unknown): Promise<{ ok: boolean; status: number; data: Record<string, unknown> }> => {
     try {
       const response = await fetch("/api/design-systems", {
         method: "POST",
@@ -363,29 +502,32 @@ export function DesignSystemsProvider({
     async (force = false): Promise<SaveResult> => {
       if (!active) return { ok: false, error: "Stock is read-only." }
       const id = active.system.id
-      const { ok, status, data } = await post({
+      const { ok, status, data } = await request({
         action: "save",
         working: active,
         expectedHash: drafts[id]?.savedHash ?? committedFor(id)?.hash ?? "",
         force,
       })
       if (!ok) return failure(data, status)
+      endGesture()
+      setHistory(id, markSaved(synced(id, active)))
       setDraft(id, null)
       return { ok: true }
     },
-    [active, drafts, committedFor, post]
+    [active, drafts, committedFor, request, synced]
   )
 
   const remove = React.useCallback(
     async (id: string): Promise<SaveResult> => {
       if (committedFor(id)) {
-        const { ok, status, data } = await post({ action: "delete", id })
+        const { ok, status, data } = await request({ action: "delete", id })
         if (!ok) return failure(data, status)
       }
-      discard(id)
+      setHistory(id, null)
+      setDraft(id, null)
       return { ok: true }
     },
-    [committedFor, post, discard]
+    [committedFor, request]
   )
 
   const proposals = React.useMemo(
@@ -396,10 +538,10 @@ export function DesignSystemsProvider({
   const rejectProposal = React.useCallback(
     async (entry: string): Promise<SaveResult> => {
       if (!active) return { ok: false, error: "Stock is read-only." }
-      const { ok, status, data } = await post({ action: "dismiss-proposal", id: active.system.id, entry })
+      const { ok, status, data } = await request({ action: "dismiss-proposal", id: active.system.id, entry })
       return ok ? { ok: true } : failure(data, status)
     },
-    [active, post]
+    [active, request]
   )
 
   const acceptProposal = React.useCallback(
@@ -426,8 +568,10 @@ export function DesignSystemsProvider({
     update,
     undo,
     redo,
-    canUndo: history.past.length > 0,
-    canRedo: history.future.length > 0,
+    jumpTo,
+    canUndo: !!history && historyCanUndo(history),
+    canRedo: !!history && historyCanRedo(history),
+    history,
     select,
     href,
     create,
@@ -444,5 +588,12 @@ export function DesignSystemsProvider({
     uniqueName,
   }
 
-  return <Context.Provider value={value}>{children}</Context.Provider>
+  return (
+    <Context.Provider value={value}>
+      {children}
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
+    </Context.Provider>
+  )
 }
