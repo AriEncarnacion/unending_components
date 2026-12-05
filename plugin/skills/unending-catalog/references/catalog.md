@@ -27,7 +27,7 @@ See who or what occupies parallel lanes around a moment, and drag, flick or key 
 
 Don't use it to create or resize events. It is read-and-navigate only.
 
-**Built from:** `badge`, `button`, `slider`, `tooltip`
+**Built from:** 
 
 **After installing:** Wrap your app in TooltipProvider. Exports TimelineScrubber and withOverrides.
 
@@ -46,7 +46,7 @@ Read an AI agent's markdown answer while it streams (tables, highlighted code, t
 
 Don't use it for multi-party chat, or where messages need avatars, reactions or threads. Build those from `Message` and `Bubble` directly.
 
-**Built from:** `bubble`, `code-block`, `input-group`, `marker`, `message`, `message-scroller`, `spinner`
+**Built from:** 
 
 **After installing:** Exports AgentChat. ChatMarkdown is exported from chat-markdown for rendering agent text elsewhere.
 
@@ -65,7 +65,7 @@ Work through a stack of yes/no decisions one card at a time, with a third "later
 
 Don't use it when people need to compare items or decide on several at once. Use a table with row selection for that.
 
-**Built from:** `button`, `card`, `empty`, `kbd`
+**Built from:** 
 
 **After installing:** Give the deck's parent an explicit height. The queue is controlled: remove items[0] once onDecision succeeds. Exports ReviewDeck, createReviewActions and classifyGesture.
 
@@ -84,7 +84,7 @@ Move between the pages of an app: grouped pages with badges and sub-pages, curre
 
 For deeper trees use a file-tree pattern, and for a handful of top-level pages use top tabs. A page-jumping command palette is a separate intent.
 
-**Built from:** `collapsible`, `sidebar`
+**Built from:** 
 
 **After installing:** Render PageNav inside SidebarProvider, next to SidebarInset. Pass currentPath and renderLink from your router. renderLink must spread every prop onto the link, or the active styling and aria-current are lost.
 
@@ -103,7 +103,7 @@ Inspect and edit whatever is selected, one item or many: collapsible sections wi
 
 Don't use it for creating new things, or for long forms that need focus. A sheet or a dedicated page suits those better.
 
-**Built from:** `badge`, `button`, `collapsible`, `empty`, `field`, `scroll-area`
+**Built from:** 
 
 **After installing:** Compose InspectorPanel > InspectorSection > InspectorRow with stock inputs. MIXED is the placeholder for disagreeing values.
 
@@ -122,7 +122,7 @@ Work on a file: its name (rename in place), save state, the actions you use most
 
 For app-wide commands that aren't about this file, use a command palette or a menu bar.
 
-**Built from:** `button`, `dropdown-menu`, `input`, `separator`, `spinner`, `tooltip`
+**Built from:** 
 
 **After installing:** Wrap your app in TooltipProvider. Shortcuts are display-only; bind them in your app.
 
@@ -141,7 +141,7 @@ Watch an agent work step by step: live current step and timer, results and durat
 
 Don't use it for logs with thousands of lines. Use a `CodeBlock` with scrolling for those.
 
-**Built from:** `code-block`, `spinner`, `trace`
+**Built from:** 
 
 **After installing:** Exports AgentTrace and the AgentStep type.
 

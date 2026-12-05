@@ -14,8 +14,8 @@
     "test": "node --experimental-strip-types --no-warnings --test \"lib/**/*.test.ts\"",
     "registry:theme": "node --experimental-strip-types --no-warnings scripts/sync-theme.mjs",
     "registry:index": "node scripts/build-catalog-index.mjs",
-    "registry:build": "node --experimental-strip-types --no-warnings scripts/sync-theme.mjs && node scripts/build-catalog-index.mjs && npm run registry:systems",
-    "registry:check": "node --experimental-strip-types --no-warnings scripts/sync-theme.mjs --check && node scripts/build-catalog-index.mjs --check && npm run registry:systems && shadcn registry validate",
+    "registry:build": "node --experimental-strip-types --no-warnings scripts/sync-theme.mjs && node scripts/build-stock-items.mjs && node scripts/build-catalog-index.mjs && npm run registry:systems",
+    "registry:check": "node --experimental-strip-types --no-warnings scripts/sync-theme.mjs --check && node scripts/build-stock-items.mjs --check && node scripts/build-catalog-index.mjs --check && npm run registry:systems && shadcn registry validate",
     "registry:systems": "node --experimental-strip-types --no-warnings scripts/build-systems.ts",
     "up": "node scripts/start.mjs",
     "audit:sizes": "node plugin/skills/unending-size-audit/scripts/audit-sizes.mjs"

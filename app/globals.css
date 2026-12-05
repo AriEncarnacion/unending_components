@@ -6,6 +6,11 @@
 
 @theme {
     --spacing-flow: 1.25rem;
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-expo: cubic-bezier(0.7, 0, 0.84, 0);
+    --ease-overshoot: cubic-bezier(0.45, 1.005, 0, 1.005);
 }
 
 @theme inline {
@@ -52,6 +57,8 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+    --radius-control-xs: min(var(--radius-md), 10px);
+    --radius-control-sm: min(var(--radius-md), 12px);
 }
 
 :root {

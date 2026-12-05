@@ -17,6 +17,7 @@ import { ColorSection } from "./color-section"
 import { ComposedSection } from "./composed"
 import { EntryPane } from "./entry-pane"
 import { MotionSection } from "./motion-section"
+import { NavigationSection } from "./navigation-section"
 import { OverlaysAndFeedback } from "./overlays"
 import { BreakpointSection, ElevationSection, RadiusSection, SizingSection, SpacingSection } from "./scale-sections"
 import { Tuner } from "./tuner"
@@ -93,6 +94,7 @@ export function SystemPage({ entry = null }: { entry?: string | null }) {
 
       <ComposedSection />
       <OverlaysAndFeedback />
+      <NavigationSection />
       <ColorSection scheme={scheme} selected={token} onSelect={select} />
       <TypeSection />
       <SpacingSection />

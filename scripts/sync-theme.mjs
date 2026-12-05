@@ -19,7 +19,7 @@ function block(selector) {
 
 const light = block(":root")
 const dark = block(".dark")
-const added = /^(font-|color-(success|warning|info)$)/
+const added = /^(font-|color-(success|warning|info)$|radius-control-)/
 const theme = {
   ...block("@theme"),
   ...Object.fromEntries(Object.entries(block("@theme inline")).filter(([name]) => added.test(name))),

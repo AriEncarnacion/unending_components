@@ -21,7 +21,7 @@ const registry: Registry = JSON.parse(readFileSync(path.join(root, "registry.jso
 registrySchema.parse(registry)
 const ADDRESS = new URL(registry.homepage).pathname.slice(1)
 
-const BUILT = ["registry.json", "registry", "docs", "eslint", "README.md"]
+const BUILT = ["registry.json", "registry", "components", "hooks", "lib", "docs", "eslint", "README.md"]
 
 type Item = RegistryItem
 const items: Item[] = registry.items
@@ -30,6 +30,7 @@ if (!themeItem?.cssVars?.light || !themeItem.cssVars.dark) throw new Error("regi
 const themeVars = { theme: themeItem.cssVars.theme ?? {}, light: themeItem.cssVars.light, dark: themeItem.cssVars.dark }
 const stock = { light: themeVars.light, dark: themeVars.dark }
 const entryItems = items.filter((item) => item.meta?.entry)
+const stockItems = items.filter((item) => item.meta?.stock)
 
 const problems: string[] = []
 
@@ -256,6 +257,16 @@ function buildRepo(working: Working, dir: string, repo: string, n: string) {
     docs: 'Add it to eslint.config.mjs: import unendingColors from "./eslint/unending-colors.mjs", then include unendingColors in the exported array.',
   })
 
+  const pinDeps = (deps: string[]) =>
+    deps
+      .filter((dep) => dep !== `${ADDRESS}/tuning`)
+      .map((dep) => (dep.startsWith(`${ADDRESS}/`) ? pin(dep.slice(ADDRESS.length + 1)) : dep))
+
+  for (const item of stockItems) {
+    for (const file of item.files ?? []) writeFile(dir, file.path, readFileSync(path.join(root, file.path), "utf8"))
+    out.push({ ...item, registryDependencies: pinDeps(item.registryDependencies as string[]) })
+  }
+
   for (const item of entryItems) {
     const tuning = working.entries[item.name]
     const files = (item.files ?? []).map((file) => {
@@ -266,9 +277,7 @@ function buildRepo(working: Working, dir: string, repo: string, n: string) {
     const built: Item = {
       ...item,
       files,
-      registryDependencies: (item.registryDependencies as string[])
-        .filter((dep) => dep !== `${ADDRESS}/tuning`)
-        .map((dep) => (dep.startsWith(`${ADDRESS}/`) ? pin(dep.slice(ADDRESS.length + 1)) : dep)),
+      registryDependencies: pinDeps(item.registryDependencies as string[]),
     }
     if (tuning) {
       const vars = scopedVars(tuning, working.system.palette, "var")
