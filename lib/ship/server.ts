@@ -419,17 +419,35 @@ async function review(job: ShipJob, diff: string, signal: AbortSignal): Promise<
   mkdirSync(cwd, { recursive: true })
   try {
     const { stdout } = await new Promise<{ stdout: string }>((resolve, reject) => {
-      const child = execFile("claude", args, { cwd, timeout: 600_000, maxBuffer: 10 * 1024 * 1024, signal }, (error, out) =>
-        error ? reject(error) : resolve({ stdout: out })
+      const child = execFile("claude", args, { cwd, timeout: 600_000, maxBuffer: 10 * 1024 * 1024, signal }, (error, out, err) =>
+        error ? reject(new ReviewFailed(reviewFailure(out, err, error))) : resolve({ stdout: out })
       )
       child.stdin?.end(diff.slice(0, 400_000))
     })
-    const text = String((JSON.parse(stdout) as { result?: string }).result ?? "").trim()
+    const reply = JSON.parse(stdout) as { result?: string; is_error?: boolean }
+    if (reply.is_error) throw new ReviewFailed(String(reply.result ?? "Claude reported an error without a message"))
+    const text = String(reply.result ?? "").trim()
     return { block: !/^VERDICT:\s*PASS/i.test(text), text: text.replace(/^VERDICT:\s*\w+\s*/i, "").trim() || "No findings." }
   } catch (error) {
     throwIfCancelled(signal)
-    return { block: true, text: `The review couldn't run: ${(error as Error).message.split("\n")[0]}. Ship without the review, or try again.` }
+    const reason = error instanceof ReviewFailed ? error.message : (error as Error).message.split("\n")[0]
+    const fix = /authenticat|log ?in|oauth/i.test(reason) ? " Run `claude` in a terminal and log in again, then retry." : ""
+    return { block: true, text: `The review couldn't run: ${reason}.${fix} Ship without the review, or try again.` }
   }
+}
+
+class ReviewFailed extends Error {}
+
+function reviewFailure(stdout: string, stderr: string, error: Error): string {
+  try {
+    const reply = JSON.parse(stdout) as { result?: string }
+    if (reply.result) return String(reply.result).trim()
+  } catch {}
+  const said = stderr.trim().split("\n").filter(Boolean).pop()
+  if (said) return said
+  return (error as NodeJS.ErrnoException).code === "ETIMEDOUT" || (error as { killed?: boolean }).killed
+    ? "Claude took longer than 10 minutes"
+    : error.message.split("\n")[0]
 }
 
 export function startRollback(systemId: string, systemName: string, target: number) {
