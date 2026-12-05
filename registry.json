@@ -17,6 +17,7 @@
           "ease-in-expo": "cubic-bezier(0.7, 0, 0.84, 0)",
           "ease-overshoot": "cubic-bezier(0.45, 1.005, 0, 1.005)",
           "text-code": "0.85em",
+          "drawer-swipe-duration": "400ms",
           "font-heading": "var(--font-heading)",
           "font-sans": "var(--font-sans)",
           "color-success": "var(--success)",
