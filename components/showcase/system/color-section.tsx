@@ -63,7 +63,7 @@ function Swatch({
       style={{ background: "var(--background)" }}
     >
       <span
-        className="flex h-20 items-end justify-between gap-2 p-3"
+        className="flex h-20 items-end justify-between gap-2 p-4"
         style={{ background: `var(--${role.token})`, color: role.on ? `var(--${role.on})` : undefined }}
       >
         {role.on ? <span className="text-sm font-medium">Aa</span> : <span />}
@@ -137,7 +137,7 @@ export function ColorSection({
             </div>
             <div className="flex flex-col gap-4">
               {group.roles.map((role) => (
-                <div key={role.token} className="grid gap-3 md:grid-cols-[11rem_minmax(0,15rem)]">
+                <div key={role.token} className="grid gap-4 md:grid-cols-[11rem_minmax(0,15rem)]">
                   <div className="flex flex-col gap-1 md:pt-1">
                     <code className="font-mono text-sm">
                       {role.token}

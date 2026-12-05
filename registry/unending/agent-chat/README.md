@@ -15,7 +15,7 @@ Don't use it for multi-party chat, or where messages need avatars, reactions or 
 | --- | --- | --- |
 | Transcript | `MessageScroller` | When you send, your message is anchored near the top and the answer streams in below it, so you read from its start. A jump-to-latest button appears once the answer runs past the bottom. |
 | Your message | `Message align="end"` + `Bubble variant="muted"` | Plain text with line breaks preserved. |
-| Agent message | `Message` + `ChatMarkdown` | No bubble: answers get the full column width, which tables and code need. |
+| Agent message | `Message` + `ChatMarkdown` | No bubble: answers get the full column width, which tables and code need. While an answer streams, a caret follows its last block. The caret is sized in `em`, so it matches whatever text it follows. |
 | Code | `CodeBlock` + `useHighlightedCode` | Shiki highlighting that streams line by line, with a language label and a copy button. |
 | Thinking | `Marker` + `Spinner` + `shimmer` | Shown between sending and the first token. |
 | Error | `Marker` in `text-destructive` | The partial answer stays visible above it. |

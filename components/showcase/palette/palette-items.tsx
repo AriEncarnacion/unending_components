@@ -112,7 +112,7 @@ function Chip({ color, className }: { color: Oklch; className?: string }) {
 
 function TokenRow({ relink }: { relink: Relink }) {
   return (
-    <li className="flex items-center justify-between gap-3 py-2">
+    <li className="flex items-center justify-between gap-4 py-2">
       <span className="min-w-0 truncate font-mono text-xs">{slotName(relink.slot)}</span>
       {relink.slot.entry ? (
         <span className="flex items-center gap-1.5">

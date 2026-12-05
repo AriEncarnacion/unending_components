@@ -409,7 +409,7 @@ export function PullButton() {
         Pull
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80">
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           <p className="text-xs text-muted-foreground text-pretty">
             Finds every design-system repo you or your orgs own (tagged unending-design-system on GitHub), clones the ones missing here and
             updates the rest. Changes you haven&apos;t shipped are kept; a system is only held back when its repo changed the same files.

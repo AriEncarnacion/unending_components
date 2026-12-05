@@ -10,12 +10,21 @@
       "description": "The catalog's design tokens and fonts (DM Sans body, Manrope headings, Geist Mono). Every entry depends on it so installs carry the same flavor.",
       "cssVars": {
         "theme": {
-          "spacing-flow": "1.25em",
+          "spacing-flow": "1.25rem",
+          "ease-drawer": "cubic-bezier(0.32, 0.72, 0, 1)",
+          "ease-out-quint": "cubic-bezier(0.22, 1, 0.36, 1)",
+          "ease-out-strong": "cubic-bezier(0.23, 1, 0.32, 1)",
+          "ease-in-expo": "cubic-bezier(0.7, 0, 0.84, 0)",
+          "ease-overshoot": "cubic-bezier(0.45, 1.005, 0, 1.005)",
+          "text-code": "0.85em",
+          "drawer-swipe-duration": "400ms",
           "font-heading": "var(--font-heading)",
           "font-sans": "var(--font-sans)",
           "color-success": "var(--success)",
           "color-warning": "var(--warning)",
-          "color-info": "var(--info)"
+          "color-info": "var(--info)",
+          "radius-control-xs": "min(var(--radius-md), 10px)",
+          "radius-control-sm": "min(var(--radius-md), 12px)"
         },
         "light": {
           "background": "oklch(1 0 0)",
@@ -171,10 +180,10 @@
         "lucide-react"
       ],
       "registryDependencies": [
-        "badge",
-        "button",
-        "slider",
-        "tooltip",
+        "AriEncarnacion/unending_components/badge",
+        "AriEncarnacion/unending_components/button",
+        "AriEncarnacion/unending_components/slider",
+        "AriEncarnacion/unending_components/tooltip",
         "AriEncarnacion/unending_components/tuning",
         "AriEncarnacion/unending_components/theme"
       ],
@@ -208,13 +217,13 @@
         "remark-gfm@^4.0.1"
       ],
       "registryDependencies": [
-        "bubble",
-        "code-block",
-        "input-group",
-        "marker",
-        "message",
-        "message-scroller",
-        "spinner",
+        "AriEncarnacion/unending_components/bubble",
+        "AriEncarnacion/unending_components/code-block",
+        "AriEncarnacion/unending_components/input-group",
+        "AriEncarnacion/unending_components/marker",
+        "AriEncarnacion/unending_components/message",
+        "AriEncarnacion/unending_components/message-scroller",
+        "AriEncarnacion/unending_components/spinner",
         "AriEncarnacion/unending_components/tuning",
         "AriEncarnacion/unending_components/theme"
       ],
@@ -250,10 +259,10 @@
         "lucide-react"
       ],
       "registryDependencies": [
-        "button",
-        "card",
-        "empty",
-        "kbd",
+        "AriEncarnacion/unending_components/button",
+        "AriEncarnacion/unending_components/card",
+        "AriEncarnacion/unending_components/empty",
+        "AriEncarnacion/unending_components/kbd",
         "AriEncarnacion/unending_components/tuning",
         "AriEncarnacion/unending_components/theme"
       ],
@@ -284,8 +293,8 @@
         "lucide-react"
       ],
       "registryDependencies": [
-        "collapsible",
-        "sidebar",
+        "AriEncarnacion/unending_components/collapsible",
+        "AriEncarnacion/unending_components/sidebar",
         "AriEncarnacion/unending_components/tuning",
         "AriEncarnacion/unending_components/theme"
       ],
@@ -317,12 +326,12 @@
         "lucide-react"
       ],
       "registryDependencies": [
-        "badge",
-        "button",
-        "collapsible",
-        "empty",
-        "field",
-        "scroll-area",
+        "AriEncarnacion/unending_components/badge",
+        "AriEncarnacion/unending_components/button",
+        "AriEncarnacion/unending_components/collapsible",
+        "AriEncarnacion/unending_components/empty",
+        "AriEncarnacion/unending_components/field",
+        "AriEncarnacion/unending_components/scroll-area",
         "AriEncarnacion/unending_components/tuning",
         "AriEncarnacion/unending_components/theme"
       ],
@@ -355,12 +364,12 @@
         "lucide-react"
       ],
       "registryDependencies": [
-        "button",
-        "dropdown-menu",
-        "input",
-        "separator",
-        "spinner",
-        "tooltip",
+        "AriEncarnacion/unending_components/button",
+        "AriEncarnacion/unending_components/dropdown-menu",
+        "AriEncarnacion/unending_components/input",
+        "AriEncarnacion/unending_components/separator",
+        "AriEncarnacion/unending_components/spinner",
+        "AriEncarnacion/unending_components/tooltip",
         "AriEncarnacion/unending_components/tuning",
         "AriEncarnacion/unending_components/theme"
       ],
@@ -392,9 +401,9 @@
         "lucide-react"
       ],
       "registryDependencies": [
-        "code-block",
-        "spinner",
-        "trace",
+        "AriEncarnacion/unending_components/code-block",
+        "AriEncarnacion/unending_components/spinner",
+        "AriEncarnacion/unending_components/trace",
         "AriEncarnacion/unending_components/tuning",
         "AriEncarnacion/unending_components/theme"
       ],
@@ -410,6 +419,1296 @@
         "intent": "Watch what an agent is doing, step by step, and check any step closely.",
         "status": "draft",
         "origin": "Designed from intent on shadcn's Trace"
+      }
+    },
+    {
+      "name": "accordion",
+      "type": "registry:ui",
+      "title": "Accordion",
+      "description": "Stock shadcn accordion (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/accordion.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "alert-dialog",
+      "type": "registry:ui",
+      "title": "Alert Dialog",
+      "description": "Stock shadcn alert-dialog (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/button",
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/alert-dialog.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "alert",
+      "type": "registry:ui",
+      "title": "Alert",
+      "description": "Stock shadcn alert (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/alert.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "aspect-ratio",
+      "type": "registry:ui",
+      "title": "Aspect Ratio",
+      "description": "Stock shadcn aspect-ratio (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/aspect-ratio.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "avatar",
+      "type": "registry:ui",
+      "title": "Avatar",
+      "description": "Stock shadcn avatar (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/avatar.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "badge",
+      "type": "registry:ui",
+      "title": "Badge",
+      "description": "Stock shadcn badge (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/badge.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "breadcrumb",
+      "type": "registry:ui",
+      "title": "Breadcrumb",
+      "description": "Stock shadcn breadcrumb (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/breadcrumb.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "bubble",
+      "type": "registry:ui",
+      "title": "Bubble",
+      "description": "Stock shadcn bubble (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/bubble.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "button-group",
+      "type": "registry:ui",
+      "title": "Button Group",
+      "description": "Stock shadcn button-group (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/separator",
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/button-group.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "button",
+      "type": "registry:ui",
+      "title": "Button",
+      "description": "Stock shadcn button (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/button.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "card",
+      "type": "registry:ui",
+      "title": "Card",
+      "description": "Stock shadcn card (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/card.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "checkbox",
+      "type": "registry:ui",
+      "title": "Checkbox",
+      "description": "Stock shadcn checkbox (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/checkbox.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "code-block",
+      "type": "registry:ui",
+      "title": "Code Block",
+      "description": "Stock shadcn code-block (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "class-variance-authority",
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/button",
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/code-block.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "collapsible",
+      "type": "registry:ui",
+      "title": "Collapsible",
+      "description": "Stock shadcn collapsible (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/collapsible.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "command",
+      "type": "registry:ui",
+      "title": "Command",
+      "description": "Stock shadcn command (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "cmdk",
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/dialog",
+        "AriEncarnacion/unending_components/input-group",
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/command.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "context-menu",
+      "type": "registry:ui",
+      "title": "Context Menu",
+      "description": "Stock shadcn context-menu (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/context-menu.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "dialog",
+      "type": "registry:ui",
+      "title": "Dialog",
+      "description": "Stock shadcn dialog (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/button",
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/dialog.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "drawer",
+      "type": "registry:ui",
+      "title": "Drawer",
+      "description": "Stock shadcn drawer (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/drawer.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "dropdown-menu",
+      "type": "registry:ui",
+      "title": "Dropdown Menu",
+      "description": "Stock shadcn dropdown-menu (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/dropdown-menu.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "empty",
+      "type": "registry:ui",
+      "title": "Empty",
+      "description": "Stock shadcn empty (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/empty.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "field",
+      "type": "registry:ui",
+      "title": "Field",
+      "description": "Stock shadcn field (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/label",
+        "AriEncarnacion/unending_components/separator",
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/field.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "hover-card",
+      "type": "registry:ui",
+      "title": "Hover Card",
+      "description": "Stock shadcn hover-card (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/hover-card.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "input-group",
+      "type": "registry:ui",
+      "title": "Input Group",
+      "description": "Stock shadcn input-group (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/button",
+        "AriEncarnacion/unending_components/input",
+        "AriEncarnacion/unending_components/textarea",
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/input-group.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "input",
+      "type": "registry:ui",
+      "title": "Input",
+      "description": "Stock shadcn input (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/input.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "item",
+      "type": "registry:ui",
+      "title": "Item",
+      "description": "Stock shadcn item (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/separator",
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/item.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "kbd",
+      "type": "registry:ui",
+      "title": "Kbd",
+      "description": "Stock shadcn kbd (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/kbd.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "label",
+      "type": "registry:ui",
+      "title": "Label",
+      "description": "Stock shadcn label (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/label.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "marker",
+      "type": "registry:ui",
+      "title": "Marker",
+      "description": "Stock shadcn marker (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/marker.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "menubar",
+      "type": "registry:ui",
+      "title": "Menubar",
+      "description": "Stock shadcn menubar (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/dropdown-menu",
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/menubar.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "message-scroller",
+      "type": "registry:ui",
+      "title": "Message Scroller",
+      "description": "Stock shadcn message-scroller (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@shadcn/react",
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/button",
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/message-scroller.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "message",
+      "type": "registry:ui",
+      "title": "Message",
+      "description": "Stock shadcn message (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/message.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "navigation-menu",
+      "type": "registry:ui",
+      "title": "Navigation Menu",
+      "description": "Stock shadcn navigation-menu (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "class-variance-authority",
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/navigation-menu.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "pagination",
+      "type": "registry:ui",
+      "title": "Pagination",
+      "description": "Stock shadcn pagination (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/button",
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/pagination.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "popover",
+      "type": "registry:ui",
+      "title": "Popover",
+      "description": "Stock shadcn popover (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/popover.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "progress",
+      "type": "registry:ui",
+      "title": "Progress",
+      "description": "Stock shadcn progress (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/progress.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "radio-group",
+      "type": "registry:ui",
+      "title": "Radio Group",
+      "description": "Stock shadcn radio-group (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/radio-group.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "resizable",
+      "type": "registry:ui",
+      "title": "Resizable",
+      "description": "Stock shadcn resizable (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "cn",
+        "react-resizable-panels"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/resizable.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "scroll-area",
+      "type": "registry:ui",
+      "title": "Scroll Area",
+      "description": "Stock shadcn scroll-area (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/scroll-area.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "select",
+      "type": "registry:ui",
+      "title": "Select",
+      "description": "Stock shadcn select (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/select.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "separator",
+      "type": "registry:ui",
+      "title": "Separator",
+      "description": "Stock shadcn separator (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/separator.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "sheet",
+      "type": "registry:ui",
+      "title": "Sheet",
+      "description": "Stock shadcn sheet (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/button",
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/sheet.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "sidebar",
+      "type": "registry:ui",
+      "title": "Sidebar",
+      "description": "Stock shadcn sidebar (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "class-variance-authority",
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/button",
+        "AriEncarnacion/unending_components/input",
+        "AriEncarnacion/unending_components/separator",
+        "AriEncarnacion/unending_components/sheet",
+        "AriEncarnacion/unending_components/skeleton",
+        "AriEncarnacion/unending_components/theme",
+        "AriEncarnacion/unending_components/tooltip",
+        "AriEncarnacion/unending_components/use-mobile"
+      ],
+      "files": [
+        {
+          "path": "components/ui/sidebar.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "skeleton",
+      "type": "registry:ui",
+      "title": "Skeleton",
+      "description": "Stock shadcn skeleton (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/skeleton.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "slider",
+      "type": "registry:ui",
+      "title": "Slider",
+      "description": "Stock shadcn slider (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/slider.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "sonner",
+      "type": "registry:ui",
+      "title": "Sonner",
+      "description": "Stock shadcn sonner (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "lucide-react",
+        "next-themes",
+        "sonner"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/sonner.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "spinner",
+      "type": "registry:ui",
+      "title": "Spinner",
+      "description": "Stock shadcn spinner (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/spinner.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "switch",
+      "type": "registry:ui",
+      "title": "Switch",
+      "description": "Stock shadcn switch (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/switch.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "table",
+      "type": "registry:ui",
+      "title": "Table",
+      "description": "Stock shadcn table (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/table.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "tabs",
+      "type": "registry:ui",
+      "title": "Tabs",
+      "description": "Stock shadcn tabs (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/tabs.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "textarea",
+      "type": "registry:ui",
+      "title": "Textarea",
+      "description": "Stock shadcn textarea (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/textarea.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "toggle-group",
+      "type": "registry:ui",
+      "title": "Toggle Group",
+      "description": "Stock shadcn toggle-group (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme",
+        "AriEncarnacion/unending_components/toggle"
+      ],
+      "files": [
+        {
+          "path": "components/ui/toggle-group.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "toggle",
+      "type": "registry:ui",
+      "title": "Toggle",
+      "description": "Stock shadcn toggle (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "class-variance-authority",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/toggle.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "tooltip",
+      "type": "registry:ui",
+      "title": "Tooltip",
+      "description": "Stock shadcn tooltip (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "@base-ui/react",
+        "cn"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/tooltip.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "trace",
+      "type": "registry:ui",
+      "title": "Trace",
+      "description": "Stock shadcn trace (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "cn",
+        "lucide-react"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/collapsible",
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "components/ui/trace.tsx",
+          "type": "registry:ui"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "use-mobile",
+      "type": "registry:hook",
+      "title": "Use Mobile",
+      "description": "Stock shadcn use-mobile (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "hooks/use-mobile.ts",
+          "type": "registry:hook"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "use-highlighted-code",
+      "type": "registry:hook",
+      "title": "Use Highlighted Code",
+      "description": "Stock shadcn use-highlighted-code (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/highlighter",
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "hooks/use-highlighted-code.ts",
+          "type": "registry:hook"
+        }
+      ],
+      "meta": {
+        "stock": true
+      }
+    },
+    {
+      "name": "highlighter",
+      "type": "registry:lib",
+      "title": "Highlighter",
+      "description": "Stock shadcn highlighter (base-nova), held to the catalog's value rules. docs/stock-divergences.md lists what differs from upstream.",
+      "dependencies": [
+        "shiki"
+      ],
+      "registryDependencies": [
+        "AriEncarnacion/unending_components/theme"
+      ],
+      "files": [
+        {
+          "path": "lib/highlighter.tsx",
+          "type": "registry:lib"
+        }
+      ],
+      "meta": {
+        "stock": true
       }
     }
   ]

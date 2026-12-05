@@ -35,6 +35,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { clearLegacyOverrides, readLegacyOverrides, toStored, type FontOption } from "@/components/showcase/token-overrides"
+import { migrateTheme } from "@/lib/design-systems/theme-values"
 import { semanticScales, type Scale } from "@/lib/palette"
 
 import { describeChanges } from "./changes"
@@ -164,7 +165,7 @@ function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open
         <DialogHeader>
           <DialogTitle>Save {active.system.name}</DialogTitle>
         </DialogHeader>
-        <div className="flex max-h-[50vh] flex-col gap-3 overflow-y-auto text-sm">
+        <div className="flex max-h-overlay flex-col gap-4 overflow-y-auto text-sm">
           {groups.length ? (
             groups.map((group) => (
               <div key={group.area} className="flex flex-col gap-1">
@@ -182,7 +183,7 @@ function SaveDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open
             <p className="text-muted-foreground">Nothing has changed since the last save.</p>
           )}
           {problem ? (
-            <div className="flex flex-col gap-1 rounded-lg bg-destructive/10 p-3 text-destructive">
+            <div className="flex flex-col gap-1 rounded-lg bg-destructive/10 p-4 text-destructive">
               <span className="font-medium">{problem.error}</span>
               {problem.conflict ? (
                 <span className="text-foreground">
@@ -268,11 +269,13 @@ export function MigrationDialog({ fonts, onCreated }: { fonts: FontOption[]; onC
         }
         const stored = (scheme: "light" | "dark") =>
           Object.fromEntries(Object.entries(overrides[scheme]).map(([token, value]) => [token, toStored(value, next.palette)]))
-        const theme = Object.fromEntries(
-          Object.entries(overrides.theme).map(([key, value]) => [
-            key,
-            key.startsWith("--font-") ? (fonts.find((f) => f.family === value)?.id ?? value) : value,
-          ])
+        const theme = migrateTheme(
+          Object.fromEntries(
+            Object.entries(overrides.theme).map(([key, value]) => [
+              key,
+              key.startsWith("--font-") ? (fonts.find((f) => f.family === value)?.id ?? value) : value,
+            ])
+          )
         )
         return { ...next, tokens: { light: stored("light"), dark: stored("dark"), theme } }
       },
@@ -522,7 +525,7 @@ export function SystemMenu() {
             setShipOpen(open)
           }}
         >
-          <DialogContent showCloseButton={false} className="gap-4 p-8 sm:max-w-[45rem]">
+          <DialogContent showCloseButton={false} className="gap-4 p-8 sm:max-w-180">
             <ShipDialogContent onDone={() => setShipOpen(false)} />
           </DialogContent>
         </Dialog>

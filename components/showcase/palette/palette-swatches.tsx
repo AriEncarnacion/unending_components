@@ -26,10 +26,10 @@ export function PaletteSwatches({ token, scheme }: { token: string; scheme: "lig
       title={`${name} · ${toHex(c)}`}
       onClick={() => set(c, ref)}
       className={cn(
-        "aspect-square min-w-0 rounded-[3px] outline-none ring-offset-1 ring-offset-card hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-transform",
+        "aspect-square min-w-0 rounded-xs outline-none inset-ring inset-ring-current/10 ring-offset-1 ring-offset-card hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-transform",
         match(c, ref) && "ring-2 ring-foreground"
       )}
-      style={{ background: toCss(c), boxShadow: "inset 0 0 0 1px color-mix(in oklch, currentColor 12%, transparent)" }}
+      style={{ background: toCss(c) }}
     />
   )
   return (

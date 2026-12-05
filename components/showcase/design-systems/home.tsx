@@ -95,27 +95,19 @@ const STATUS = [
   { token: "info", Icon: InfoIcon },
 ]
 
-const KIT = {
-  "--py": "0.4em",
-  "--hl": "calc((1lh - 1cap) / 2)",
-  "--u": "calc(var(--py) + var(--hl))",
-} as React.CSSProperties
-
 function SampleButton({
-  radius,
   background,
   color,
   children,
 }: {
-  radius: string
   background: string
   color: string
   children: React.ReactNode
 }) {
   return (
     <span
-      className="border border-transparent px-(--u) py-(--py) font-medium whitespace-nowrap"
-      style={{ borderRadius: radius, background, color }}
+      className="rounded-lg border border-transparent px-2 py-1 font-medium whitespace-nowrap"
+      style={{ background, color }}
     >
       {children}
     </span>
@@ -148,83 +140,74 @@ function Thumbnail({
   return (
     <div
       aria-hidden
-      className={cn(
-        "flex aspect-[4/3] gap-[21px] p-[19px] text-left",
-        className
-      )}
-      style={{ background: t("background"), color: t("foreground") }}
+      className={cn("flex aspect-4/3 gap-6 p-6 text-left", className)}
+      style={
+        {
+          "--radius": radius,
+          background: t("background"),
+          color: t("foreground"),
+        } as React.CSSProperties
+      }
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-[21px]">
+      <div className="flex min-w-0 flex-1 flex-col gap-6">
         <span
-          className="my-[calc((1cap_-_1lh)/2)] truncate text-2xl leading-[1.2] font-semibold"
+          className="my-[calc((1cap_-_1lh)/2)] truncate text-2xl leading-tight font-semibold"
           style={{ fontFamily: family("heading") }}
         >
           {title ?? "Aa"}
         </span>
         <div className="flex min-h-0 flex-1 justify-end">
           <div
-            className="mt-auto flex w-[159px] shrink-0 flex-col gap-4"
+            className="mt-auto flex w-40 shrink-0 flex-col gap-4"
             style={{ fontFamily: family("sans") }}
           >
             <span
-              className="my-[calc((1cap_-_1lh)/2)] px-[calc((1lh_-_1cap)/2)] text-sm leading-[1.3] [overflow-wrap:anywhere]"
+              className="my-[calc((1cap_-_1lh)/2)] text-sm leading-snug wrap-anywhere"
               style={{ color: t("muted-foreground") }}
             >
               Lorem ipsum dolor sit amet, consectetur adipiscing elit.
             </span>
-            <div
-              className="flex flex-wrap items-center gap-(--u) text-xs leading-[1.2]"
-              style={KIT}
-            >
+            <div className="flex flex-wrap items-center gap-1.5 text-xs leading-tight">
               {STATUS.map(({ token, Icon }) => (
                 <span
                   key={token}
-                  className="inline-grid place-items-center border border-transparent p-(--py)"
-                  style={{
-                    borderRadius: radius,
-                    color: t(token),
-                    background: `color-mix(in oklch, ${t(token)} 14%, transparent)`,
-                  }}
+                  className="inline-grid place-items-center rounded-lg border border-transparent bg-current/15 p-1"
+                  style={{ color: t(token) }}
                 >
-                  <Icon className="size-[1lh]" strokeWidth={2.2} />
+                  <Icon className="size-[1lh] text-current" />
                 </span>
               ))}
             </div>
             <div
-              className="flex flex-col gap-(--u) border p-[calc(var(--u)*2)] text-xs leading-[1.2]"
+              className="flex flex-col gap-1.5 rounded-xl border p-4 text-xs leading-tight"
               style={{
-                ...KIT,
                 background: t("card"),
                 color: t("card-foreground"),
                 borderColor: t("border"),
-                borderRadius: `calc(${radius} * 1.4)`,
               }}
             >
               <span
                 className="block h-[1cap] w-2/3 rounded-full"
                 style={{ background: t("muted") }}
               />
-              <div className="flex flex-wrap items-center gap-(--u)">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <SampleButton
-                  radius={radius}
                   background={t("primary")}
                   color={t("primary-foreground")}
                 >
                   Approve
                 </SampleButton>
                 <SampleButton
-                  radius={radius}
                   background={t("secondary")}
                   color={t("secondary-foreground")}
                 >
                   Later
                 </SampleButton>
               </div>
-              <div className="flex items-center gap-(--u)">
+              <div className="flex items-center gap-1.5">
                 <span
-                  className="min-w-0 flex-1 truncate border px-(--u) py-(--py)"
+                  className="min-w-0 flex-1 truncate rounded-lg border px-2 py-1"
                   style={{
-                    borderRadius: radius,
                     borderColor: t("input"),
                     color: t("muted-foreground"),
                   }}
@@ -232,7 +215,6 @@ function Thumbnail({
                   name@studio
                 </span>
                 <SampleButton
-                  radius={radius}
                   background={t("primary")}
                   color={t("primary-foreground")}
                 >
@@ -244,8 +226,7 @@ function Thumbnail({
         </div>
       </div>
       <div
-        className="flex w-3 shrink-0 flex-col overflow-hidden"
-        style={{ borderRadius: radius }}
+        className="flex w-3 shrink-0 flex-col overflow-hidden rounded-lg"
       >
         {scales.flatMap((scale) =>
           scale.steps.map((step, i) => (
@@ -302,10 +283,10 @@ function Caption({
   const status = state.status[id]
   const visibility = status?.repo?.visibility
   const line =
-    "flex items-center gap-2 text-[clamp(16px,0.94vw,20px)] text-muted-foreground [&_svg]:size-[0.9em]"
+    "flex items-center gap-2 text-base text-muted-foreground 2xl:text-lg [&_svg]:size-4"
   return (
-    <div className="flex animate-in flex-col items-start gap-2.5 duration-200 fade-in-0 slide-in-from-bottom-2">
-      <h1 className="mb-1.5 text-[clamp(40px,4.52vw,96px)] leading-[1.05] font-medium tracking-tight text-balance">
+    <div className="flex animate-in flex-col items-start gap-2 duration-200 fade-in-0 slide-in-from-bottom-2">
+      <h1 className="mb-2 text-5xl leading-none font-medium tracking-tight text-balance xl:text-6xl 2xl:text-7xl">
         {summary.name}
       </h1>
       {visibility === "private" ? (
@@ -338,7 +319,7 @@ function Caption({
           Unsaved changes
         </span>
       ) : null}
-      <div className="mt-3 flex items-center gap-1.5">
+      <div className="mt-4 flex items-center gap-1.5">
         <Button size="sm" onClick={() => onOpen(id)}>
           Open
         </Button>
@@ -403,19 +384,19 @@ type Card = SystemSummary | typeof NEW_CARD
 
 function NewCard() {
   return (
-    <span className="grid size-full place-items-center rounded-xl border-2 border-dashed border-foreground/25 bg-background/40 text-foreground/50 backdrop-blur-[2px]">
-      <PlusIcon aria-hidden strokeWidth={1.25} className="size-24" />
+    <span className="grid size-full place-items-center rounded-xl border-2 border-dashed border-foreground/25 bg-background/40 text-foreground/50 backdrop-blur-xs">
+      <PlusIcon aria-hidden absoluteStrokeWidth className="size-24" />
     </span>
   )
 }
 
 function NewCaption({ onDialog }: { onDialog: (dialog: Dialog) => void }) {
   return (
-    <div className="flex animate-in flex-col items-start gap-2.5 duration-200 fade-in-0 slide-in-from-bottom-2">
-      <h1 className="mb-1.5 text-[clamp(40px,4.52vw,96px)] leading-[1.05] font-medium tracking-tight text-balance">
+    <div className="flex animate-in flex-col items-start gap-2 duration-200 fade-in-0 slide-in-from-bottom-2">
+      <h1 className="mb-2 text-5xl leading-none font-medium tracking-tight text-balance xl:text-6xl 2xl:text-7xl">
         {NEW_CARD.name}
       </h1>
-      <div className="mt-3 flex items-center gap-1.5">
+      <div className="mt-4 flex items-center gap-1.5">
         <Button size="sm" onClick={() => onDialog({ kind: "new" })}>
           <PlusIcon data-icon="inline-start" />
           Create
@@ -508,8 +489,7 @@ function SystemsStack({
         </div>
       ) : null}
       <div
-        className="fixed z-20 flex flex-col items-start gap-8"
-        style={{ left: "67vw", top: "53vh", width: "calc(33vw - 2rem)" }}
+        className="fixed top-1/2 right-8 left-2/3 z-20 flex flex-col items-start gap-8"
       >
         <div className="flex items-center gap-2">
           <DropdownMenu>
@@ -587,7 +567,7 @@ function SystemsStack({
         ) : null}
       </div>
       {items.length > 1 ? (
-        <div className="fixed right-8 bottom-6 z-20 flex items-center gap-3">
+        <div className="fixed right-8 bottom-6 z-20 flex items-center gap-4">
           <Button
             variant="outline"
             size="icon"

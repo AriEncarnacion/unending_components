@@ -46,7 +46,7 @@ export function useTunerOpen(key: TunerKey) {
 }
 
 const floatingTuner =
-  "absolute top-3 z-20 max-h-[calc(100%-1.5rem)] w-88 bg-popover text-popover-foreground shadow-lg"
+  "absolute top-3 z-20 max-h-[calc(100%-(--spacing(6)))] w-88 bg-popover text-popover-foreground shadow-lg"
 
 function useScrollbarWidth(ref: React.RefObject<HTMLElement | null>) {
   const [width, setWidth] = React.useState(0)
@@ -110,7 +110,7 @@ export function Pane({
         </div>
         {tunerOpen ? (
           tuner(
-            `${floatingTuner} right-[calc(var(--pane-scrollbar)+0.75rem)] max-w-[calc(100%-var(--pane-scrollbar)-1.5rem)]`
+            `${floatingTuner} right-[calc(var(--pane-scrollbar)+(--spacing(3)))] max-w-[calc(100%-var(--pane-scrollbar)-(--spacing(6)))]`
           )
         ) : null}
       </div>

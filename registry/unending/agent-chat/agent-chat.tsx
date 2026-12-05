@@ -72,7 +72,7 @@ function AgentChat({
     <div
       data-slot="agent-chat"
       data-status={status}
-      className={cn("flex min-h-0 flex-col gap-3", className)}
+      className={cn("flex min-h-0 flex-col gap-4", className)}
       {...props}
     >
       <MessageScrollerProvider>

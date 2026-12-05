@@ -4,6 +4,7 @@ import * as React from "react"
 import { useRouter } from "next/navigation"
 
 import { paletteFromStock } from "@/lib/design-systems/links"
+import { migrateWorking } from "@/lib/design-systems/theme-values"
 import { baseTokens } from "@/lib/tokens"
 
 import {
@@ -143,7 +144,8 @@ function readDrafts(): Record<string, Draft> {
       const key = localStorage.key(i)
       if (!key?.startsWith(DRAFT_PREFIX)) continue
       const draft = JSON.parse(localStorage.getItem(key) ?? "null") as Draft | null
-      if (draft?.version === 1 && draft.system?.id) drafts[draft.system.id] = { ...draft, system: scalesOnly(draft.system) }
+      if (draft?.version === 1 && draft.system?.id)
+        drafts[draft.system.id] = { ...draft, ...migrateWorking({ system: scalesOnly(draft.system), entries: draft.entries ?? {} }) }
     }
   } catch {}
   return drafts

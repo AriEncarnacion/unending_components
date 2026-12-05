@@ -17,14 +17,14 @@ Don't use it when people need to compare items or decide on several at once. Use
 | Active card | `Card` | Your `renderCard` output. The content scrolls independently. |
 | Grip | lucide grip icon | Touch and pen drags start here, so swiping the card's content still scrolls it. Mouse drags work from anywhere that isn't interactive. |
 | Backing card | `bg-muted/60` layer | Shows there is more to come. Only the active card is rendered, however long the queue. |
-| Drag feedback | tint + progress ring + action icon | Fades in between the 18px dead zone and the 110px commit distance. Positive uses `primary`, negative uses `destructive`, later uses `muted`. |
+| Drag feedback | tint + progress ring + action icon | Fades in between the 16px dead zone and the 112px commit distance. Positive uses `primary`, negative uses `destructive`, later uses `muted`. |
 | Actions | `Button` × 3 + `Kbd` | Defaults: positive is left/F, later is down/Q, negative is right/J. Minimum height 48px. |
 | Finished | `Empty` | Replace it with `emptyState`. |
 
 ## Interactions
 
-- **Gesture:** direction cones with neutral 15° gaps at 45°, 135° and straight up. Down is later, and the upper cones belong to left and right. The decision is made at release, from where the pointer is then, so you can pull back to cancel. A quick flick that stays short of 110px also cancels: velocity alone never decides.
-- **Flight:** a decided card leaves from exactly where you released it and continues 260px along the release direction while fading over 180ms. Cards decided by button or key leave from the center.
+- **Gesture:** direction cones with neutral 15° gaps at 45°, 135° and straight up. Down is later, and the upper cones belong to left and right. The decision is made at release, from where the pointer is then, so you can pull back to cancel. A quick flick that stays short of 112px also cancels: velocity alone never decides.
+- **Flight:** a decided card leaves from exactly where you released it and continues 260px along the release direction while fading over 200ms. Cards decided by button or key leave from the center.
 - **Cancel:** Escape, a lost pointer, or the window losing focus sends a drag back to the center.
 - **Keys** work only while the deck has focus, so several decks on one page don't compete. They're ignored in text fields, on held repeats, during IME composition, and with Ctrl, Alt or Meta.
 - **Async:** `onDecision` can return a promise. The deck stays locked while it's pending. A rejection brings the card back and shows a retry message.

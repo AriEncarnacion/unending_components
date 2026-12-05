@@ -1,6 +1,6 @@
 ---
 name: unending-flavor
-description: The design rules that keep UI consistent with the Unending catalog's design system. Use when writing or reviewing React UI (components, Tailwind classes, colors, spacing, motion) in the unending_components repo or in a project that has Unending entries installed, and before adding or harvesting a catalog entry.
+description: The design rules and design principles that keep UI consistent with the Unending catalog's design system. Use when writing, reviewing or auditing React UI (components, Tailwind classes, bracket values, colors, spacing, type, motion, hierarchy, empty and loading states) in the unending_components repo or in a project that has Unending entries installed, and before adding or harvesting a catalog entry.
 ---
 
 # Unending flavor
@@ -19,8 +19,9 @@ The catalog curates several design systems (`design-systems/<id>/`), each a set 
 
 ## Shape, type and space
 
+- Every size, space, radius, duration and easing is a scale step or a named theme value (ADR 0032). A bracket value (`h-[18px]`, `gap-[21px]`) is a finding unless no step can express it and the reason is checkable. Relationships are built from theme values: `py-[calc(--spacing(4)-1px)]`, never an unexplained multiplier.
 - Radius comes from the `rounded-*` scale, which derives from `--radius`. Never write arbitrary pixel radii.
-- Use the Tailwind spacing scale (`gap-2`, `p-4`). Lay out siblings with flex or grid and `gap`, not margins between them.
+- Use the Tailwind spacing scale on the 4px grid: even steps (the 8-point grid) for layout, odd and half steps only inside small controls. Lay out siblings with flex or grid and `gap`, not margins between them.
 - Keep to the type scale (`text-xs`…`text-3xl`). Put numbers that line up in `tabular-nums`, and times, IDs and code in `font-mono`.
 - Use `text-balance` on headings and `text-pretty` on short paragraphs.
 - Titles that aren't h1–h6 elements but read as headings (card or panel titles) get `font-heading`.
@@ -39,6 +40,10 @@ The catalog curates several design systems (`design-systems/<id>/`), each a set 
 - Handle the states: empty, loading, error, long content, many items, and a single item.
 - Make server and client render the same. Read time and media queries with `useSyncExternalStore`, using a null or false server snapshot.
 
+## Principles
+
+`references/principles.md` holds the design principles UI is audited against: values from the scale, the grid, the type scale, visual hierarchy, whitespace, contrast, optical alignment, affordance, micro-interactions, empty states, skeletons and restraint. Read it before building a screen or an entry, and before auditing one.
+
 ## Review
 
-When reviewing UI against these rules, delegate to the `flavor-reviewer` agent, or work through the list above. Report each violation as file:line, the rule broken, and the fix.
+When reviewing UI against these rules and principles, delegate to the `flavor-reviewer` agent, or work through the list above and `references/principles.md`. Report each violation as file:line, the rule broken, and the fix.

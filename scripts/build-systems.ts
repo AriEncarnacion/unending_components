@@ -3,11 +3,11 @@ import path from "node:path"
 import { registrySchema, type Registry, type RegistryItem } from "shadcn/schema"
 import ts from "typescript"
 
-import { readCommitted, systemsDir } from "../lib/design-systems/load.ts"
+import { hashOf, readCommitted, systemsDir, writeWorking } from "../lib/design-systems/load.ts"
 import { fontById, fontItem, fontRoles, stockFonts } from "../lib/design-systems/fonts.ts"
 import { paletteVars, scopedSelectors, scopedVars, toVar } from "../lib/design-systems/resolve.ts"
-import { typeVars } from "../lib/design-systems/type-scale.ts"
 import { validate, type Knob, type SystemFile, type Working } from "../lib/design-systems/schema.ts"
+import { knobDeclarationProblems } from "../lib/design-systems/theme-values.ts"
 import { previewFiles } from "../lib/ship/preview.ts"
 
 const root = process.cwd()
@@ -22,7 +22,7 @@ const registry: Registry = JSON.parse(readFileSync(path.join(root, "registry.jso
 registrySchema.parse(registry)
 const ADDRESS = new URL(registry.homepage).pathname.slice(1)
 
-const BUILT = ["registry.json", "registry", "docs", "eslint", "README.md"]
+const BUILT = ["registry.json", "registry", "components", "hooks", "lib", "docs", "eslint", "README.md"]
 
 type Item = RegistryItem
 const items: Item[] = registry.items
@@ -31,6 +31,7 @@ if (!themeItem?.cssVars?.light || !themeItem.cssVars.dark) throw new Error("regi
 const themeVars = { theme: themeItem.cssVars.theme ?? {}, light: themeItem.cssVars.light, dark: themeItem.cssVars.dark }
 const stock = { light: themeVars.light, dark: themeVars.dark }
 const entryItems = items.filter((item) => item.meta?.entry)
+const stockItems = items.filter((item) => item.meta?.stock)
 
 const problems: string[] = []
 
@@ -122,8 +123,10 @@ function checkKnobDefaults(knobs: Record<string, Knob[]>) {
         }
       }
     }
-    for (const knob of declared)
+    for (const knob of declared) {
       if (!seen.has(knob.key)) problems.push(`${item.name}: knob "${knob.key}" is declared but useEntryTuning never uses it`)
+      for (const problem of knobDeclarationProblems(knob)) problems.push(`${item.name}: knob "${knob.key}" ${problem}`)
+    }
   }
 }
 
@@ -147,8 +150,6 @@ function themeFor(working: Working) {
   const dark = { ...stock.dark, ...mapped(system.tokens.dark) }
   const t = system.tokens.theme
   if (t["--radius"]) light.radius = t["--radius"]
-  if (t["--spacing"]) theme.spacing = t["--spacing"]
-  for (const [name, value] of Object.entries(typeVars(t))) theme[name.slice(2)] = value
   if (t["--spacing-flow"]) theme["spacing-flow"] = t["--spacing-flow"]
   if (t["--default-transition-duration"]) theme["default-transition-duration"] = t["--default-transition-duration"]
   if (t["--default-transition-timing-function"])
@@ -202,12 +203,19 @@ function designRules(working: Working) {
         ]
       : []),
     "",
-    "## Shape, type and motion",
+    "## Values come from the scale",
     "",
-    "- Radius comes from the `rounded-*` scale (it derives from `--radius`). Spacing uses the Tailwind scale and `gap`.",
+    "- Every size, space, radius, duration and easing is a Tailwind scale step or a named theme value: `gap-4`, `h-9`, `rounded-lg`, `ring-3`, `w-3/4`, `aspect-4/3`, `scale-97`, `duration-200`.",
+    "- A bracket value (`h-[18px]`, `gap-[21px]`, `ring-[3px]`) is a rare exception with a reason a reviewer can check: an optical correction, a value from data, a browser feature with no utility. Build relationships from theme values (`py-[calc(--spacing(4)-1px)]`), never an unexplained multiplier.",
+    "- Spacing is Tailwind's 4px unit. Layout spacing (between sections, around cards, between groups) uses even steps, the 8-point grid; odd and half steps are for the inside of small controls. Lay out siblings with `gap`, not margins.",
+    "- Radius comes from the `rounded-*` scale, which derives from `--radius`.",
+    "- Text sizes come from the `text-*` scale; UI text is `text-sm`. Never a fixed size in brackets: no px, rem or `clamp()` text sizes. Separate paragraphs of running text with `space-y-flow` (or `mt-flow`), not a fixed margin.",
     "- Fonts: `font-sans` for UI, `font-heading` for headings, `font-mono` for code, times and IDs.",
-    "- Text sizes come from the `text-*` scale; UI text is `text-sm`. Separate paragraphs of running text with `space-y-flow` (or `mt-flow`), not a fixed margin.",
     "- Motion is short (120–300ms), eased out, and has a reason. Respect `prefers-reduced-motion`.",
+    "",
+    "## Principles",
+    "",
+    "`docs/design-principles.md` holds the principles UI here is held to: visual hierarchy, whitespace, the grid, the type scale, contrast, optical alignment, affordance, micro-interactions, empty states, skeletons and restraint. Read it before building a screen, and audit against it.",
     "",
     "## Components",
     "",
@@ -231,12 +239,16 @@ function buildRepo(working: Working, dir: string, repo: string, n: string) {
   out.push(...fontItems(working.system))
 
   writeFile(dir, "docs/design-system.md", designRules(working))
+  writeFile(dir, "docs/design-principles.md", readFileSync(path.join(root, "plugin/skills/unending-flavor/references/principles.md"), "utf8"))
   out.push({
     name: "design-rules",
     type: "registry:file",
     title: "Design rules",
-    description: "How UI in this app uses the design system: semantic colour, status colour, shape, type and motion. Point your agents at it.",
-    files: [{ path: "docs/design-system.md", type: "registry:file", target: "~/docs/design-system.md" }],
+    description: "How UI in this app uses the design system: semantic colour, status colour, values from the scale, type and motion, plus the design principles to audit against. Point your agents at it.",
+    files: [
+      { path: "docs/design-system.md", type: "registry:file", target: "~/docs/design-system.md" },
+      { path: "docs/design-principles.md", type: "registry:file", target: "~/docs/design-principles.md" },
+    ],
   })
   writeFile(dir, "eslint/unending-colors.mjs", readFileSync(path.join(root, "scripts/templates/unending-colors.mjs"), "utf8"))
   out.push({
@@ -248,6 +260,16 @@ function buildRepo(working: Working, dir: string, repo: string, n: string) {
     docs: 'Add it to eslint.config.mjs: import unendingColors from "./eslint/unending-colors.mjs", then include unendingColors in the exported array.',
   })
 
+  const pinDeps = (deps: string[]) =>
+    deps
+      .filter((dep) => dep !== `${ADDRESS}/tuning`)
+      .map((dep) => (dep.startsWith(`${ADDRESS}/`) ? pin(dep.slice(ADDRESS.length + 1)) : dep))
+
+  for (const item of stockItems) {
+    for (const file of item.files ?? []) writeFile(dir, file.path, readFileSync(path.join(root, file.path), "utf8"))
+    out.push({ ...item, registryDependencies: pinDeps(item.registryDependencies as string[]) })
+  }
+
   for (const item of entryItems) {
     const tuning = working.entries[item.name]
     const files = (item.files ?? []).map((file) => {
@@ -258,9 +280,7 @@ function buildRepo(working: Working, dir: string, repo: string, n: string) {
     const built: Item = {
       ...item,
       files,
-      registryDependencies: (item.registryDependencies as string[])
-        .filter((dep) => dep !== `${ADDRESS}/tuning`)
-        .map((dep) => (dep.startsWith(`${ADDRESS}/`) ? pin(dep.slice(ADDRESS.length + 1)) : dep)),
+      registryDependencies: pinDeps(item.registryDependencies as string[]),
     }
     if (tuning) {
       const vars = scopedVars(tuning, working.system.palette, "var")
@@ -349,6 +369,7 @@ if (onlySystem && !problems.length) {
     process.exit(1)
   }
   const committed = systems[0]
+  if (hashOf(committed) !== committed.hash) await writeWorking(committed)
   buildRepo({ system: committed.system, entries: committed.entries }, path.join(systemsDir, committed.system.id), address, version)
 }
 

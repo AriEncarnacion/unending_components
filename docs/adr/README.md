@@ -35,3 +35,4 @@ Why the code is the way it is. Code carries no comments (ADR 0001), so a choice 
 | [0029](0029-delete-not-hide.md) | Palette scales and key colours are deleted, not hidden |
 | [0030](0030-text-sizes-come-from-the-type-scale.md) | Text sizes come from the type scale |
 | [0031](0031-key-colours-are-scale-keys.md) | Key colours are their scales' key steps |
+| [0032](0032-values-follow-the-tailwind-scale.md) | Values follow the Tailwind scale; the design principles |

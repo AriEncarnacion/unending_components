@@ -62,7 +62,7 @@ export function Example({
   }
 
   return (
-    <section className="flex min-w-0 flex-col gap-3">
+    <section className="flex min-w-0 flex-col gap-4">
       <div className="flex min-w-0 flex-wrap items-end gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
           <h2 className="font-medium">{title}</h2>

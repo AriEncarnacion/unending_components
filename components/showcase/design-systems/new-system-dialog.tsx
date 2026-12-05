@@ -98,15 +98,11 @@ function Preview({ colors, label }: { colors: Colors; label: string }) {
   return (
     <figure
       aria-label={`${label} preview`}
-      className="flex min-w-0 flex-1 flex-col rounded-lg p-4"
-      style={{
-        background: c("background"),
-        boxShadow:
-          "inset 0 0 0 1px color-mix(in oklch, currentColor 12%, transparent)",
-      }}
+      className="flex min-w-0 flex-1 flex-col rounded-lg p-4 inset-ring inset-ring-current/10"
+      style={{ background: c("background") }}
     >
       <div
-        className="flex flex-col gap-3 rounded-md p-4"
+        className="flex flex-col gap-4 rounded-md p-4"
         style={{
           background: c("card"),
           color: c("card-foreground"),
@@ -234,7 +230,7 @@ function PreviewPanel({
         <Preview colors={preview.colors.dark} label="Dark" />
       </div>
       {preview.scales.length ? (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           <span className="text-sm font-medium">Scales</span>
           <ScaleStrips scales={preview.scales} />
         </div>
@@ -312,7 +308,7 @@ export function NewSystemDialog({
           <div
             ref={setFrame}
             style={{ height }}
-            className="overflow-clip transition-[height] duration-300 ease-out [overflow-clip-margin:0.25rem] motion-reduce:transition-none"
+            className="overflow-clip transition-[height] duration-300 ease-out [overflow-clip-margin:--spacing(1)] motion-reduce:transition-none"
           >
             <div
               ref={setContent}
@@ -325,7 +321,7 @@ export function NewSystemDialog({
                   onValueChange={(next) =>
                     select({ start: String(next), source })
                   }
-                  className="gap-3"
+                  className="gap-4"
                 >
                   {options.map((option) => (
                     <FieldLabel

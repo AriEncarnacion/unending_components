@@ -102,6 +102,9 @@ import {
 type LabelMode = "hex" | "oklch" | "lightness" | "contrast"
 type Surface = "page" | "white" | "black"
 
+const surfaceBackground = { white: "#ffffff", black: "#000000" } as const
+const surfaceScheme = { white: "ds-light", black: "dark ds-dark" } as const
+
 const labelModes: { value: LabelMode; label: string }[] = [
   { value: "hex", label: "Hex" },
   { value: "oklch", label: "OKLCH" },
@@ -196,7 +199,7 @@ function ExportDialog({ state }: { state: PaletteState }) {
                   <CodeBlockActions>
                     <CodeBlockCopyButton value={text} />
                   </CodeBlockActions>
-                  <CodeBlockContent className="max-h-[55svh]">
+                  <CodeBlockContent className="max-h-overlay">
                     {text}
                   </CodeBlockContent>
                 </CodeBlock>
@@ -245,7 +248,7 @@ function AddScale({
         Add scale
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72">
-        <form onSubmit={submit} className="flex flex-col gap-3">
+        <form onSubmit={submit} className="flex flex-col gap-4">
           <p className="text-sm text-muted-foreground">
             Builds 12 steps around a key colour on the curves of the
             scales.
@@ -362,7 +365,7 @@ function KeyCard({
           <span
             key={i}
             className={cn(
-              "rounded-[2px]",
+              "rounded-xs",
               i === index &&
                 "ring-1 ring-foreground ring-offset-1 ring-offset-background"
             )}
@@ -478,18 +481,7 @@ function ScaleGrid({
 }) {
   const grid = React.useRef<HTMLDivElement>(null)
   const columns = "grid-cols-[8.5rem_repeat(12,minmax(4rem,1fr))]"
-  const ink =
-    surface === "white"
-      ? { color: "#171717", background: "#ffffff" }
-      : surface === "black"
-        ? { color: "#f5f5f5", background: "#000000" }
-        : undefined
-  const muted =
-    surface === "white"
-      ? { color: "#737373" }
-      : surface === "black"
-        ? { color: "#a3a3a3" }
-        : undefined
+  const ink = surface === "page" ? undefined : { background: surfaceBackground[surface] }
   const move = (row: number, step: number) => {
     const scale = scales[row]
     if (!scale) return
@@ -500,25 +492,19 @@ function ScaleGrid({
   }
   return (
     <div
-      className="overflow-x-auto rounded-xl"
-      style={
-        surface === "white"
-          ? { background: "#ffffff" }
-          : surface === "black"
-            ? { background: "#000000" }
-            : undefined
-      }
+      className={cn("overflow-x-auto rounded-xl", surface !== "page" && [surfaceScheme[surface], "text-foreground"])}
+      style={ink}
     >
       <div
         ref={grid}
-        className="flex min-w-[60rem] flex-col gap-1.5 p-3"
+        className="flex min-w-240 flex-col gap-1.5 p-4"
         role="grid"
         aria-label="Colour scales"
       >
         <div role="row" className={cn("grid gap-1.5", columns, !showRoles && "sr-only")}>
           <span
             role="columnheader"
-            className="sticky left-0 z-20 -ml-3 bg-background pl-3"
+            className="sticky left-0 z-20 -ml-4 bg-background pl-4"
             style={ink}
           >
             <span className="sr-only">Scale</span>
@@ -528,7 +514,6 @@ function ScaleGrid({
               key={role}
               role="columnheader"
               className="flex flex-col px-1 text-xs leading-tight text-muted-foreground"
-              style={muted}
             >
               <span className="sr-only">Step {i + 1}</span>
               {showRoles ? role : null}
@@ -541,7 +526,7 @@ function ScaleGrid({
               <div role="row" className="pt-3">
                 <span
                   role="rowheader"
-                  className="sticky left-0 -ml-3 bg-background pl-3 text-xs font-medium text-muted-foreground"
+                  className="sticky left-0 -ml-4 bg-background pl-4 text-xs font-medium text-muted-foreground"
                   style={ink}
                 >
                   Neutral and status
@@ -554,7 +539,7 @@ function ScaleGrid({
             >
               <div
                 role="rowheader"
-                className="sticky left-0 z-20 -ml-3 flex min-w-0 items-center gap-1 bg-background pr-1 pl-3 text-foreground"
+                className="sticky left-0 z-20 -ml-4 flex min-w-0 items-center gap-1 bg-background pr-1 pl-4 text-foreground"
                 style={ink}
               >
                 <DeleteButton
@@ -860,7 +845,7 @@ export function PalettePage() {
               />
             ))}
           </div>
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             <h3 className="text-sm font-medium">In the theme now</h3>
             <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
               {themeTokens.map(({ token, label: name }) => (
@@ -944,7 +929,7 @@ export function PalettePage() {
                   )
                 }
               />
-              <p className="mt-3 text-xs text-muted-foreground">
+              <p className="mt-4 text-xs text-muted-foreground">
                 Drag a point of the selected scale, or focus it and use the
                 arrow keys (Shift for bigger steps). Click a line to select its
                 scale.
@@ -966,13 +951,13 @@ export function PalettePage() {
 
       {wide ? (
         <aside aria-label="Palette editor" className="hidden xl:block">
-          <div className="sticky top-16">{editor("h-[calc(100svh-5rem)]")}</div>
+          <div className="sticky top-16">{editor("h-[calc(100svh-(--spacing(20)))]")}</div>
         </aside>
       ) : (
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           {target ? (
             <Button
-              className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-20 shadow-lg"
+              className="fixed right-4 bottom-[calc(--spacing(4)+env(safe-area-inset-bottom,0px))] z-20 shadow-lg"
               onClick={() => setSheetOpen(true)}
             >
               <SlidersHorizontalIcon data-icon="inline-start" />

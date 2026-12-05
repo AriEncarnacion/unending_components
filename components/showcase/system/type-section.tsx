@@ -3,7 +3,8 @@
 import { cn } from "cn"
 
 import { leading, tracking, typeSteps, weights } from "@/lib/tokens"
-import { tunedScale } from "@/lib/design-systems/type-scale"
+import { textScale } from "@/lib/design-systems/type-scale"
+import { flowOptions } from "@/lib/design-systems/theme-values"
 import { useTokens } from "@/components/showcase/token-overrides"
 
 import { Readout, Section, Subsection } from "./section"
@@ -27,7 +28,7 @@ const roleInfo = {
 function FamilyCard({ role, family, label }: { role: "sans" | "heading" | "mono"; family: string; label: string }) {
   const info = roleInfo[role]
   return (
-    <div className="flex min-w-0 flex-col gap-4 rounded-xl border p-5">
+    <div className="flex min-w-0 flex-col gap-4 rounded-xl border p-6">
       <div className="flex flex-col gap-0.5">
         <span className="text-sm font-medium">{label}</span>
         <Readout value={info.utility} />
@@ -46,12 +47,12 @@ function FamilyCard({ role, family, label }: { role: "sans" | "heading" | "mono"
 
 export function TypeSection() {
   const { theme, fonts } = useTokens()
-  const scale = tunedScale({ "--text-sm": theme["--text-sm"], "--leading-body": theme["--leading-body"] || undefined })
-  const px = (n: number) => `${Number(n.toFixed(1))}px`
+  const px = (n: number) => `${Number(n.toFixed(4))}px`
   const readout = (step: string) => {
-    const { rem, leading: lh } = scale[step]
+    const { rem, leading: lh } = textScale[step]
     return `${px(rem * 16)} / ${lh === 1 ? "1" : px(rem * 16 * lh)}`
   }
+  const flow = flowOptions.find((option) => option.value === theme["--spacing-flow"])
   const pick = (role: "sans" | "heading" | "mono") =>
     fonts[role].find((font) => font.family === theme[`--font-${role}`]) ?? fonts[role][0]
 
@@ -59,7 +60,7 @@ export function TypeSection() {
     <Section
       id="type"
       title="Type"
-      description="Three families and Tailwind's size scale. shadcn sets UI text at text-sm, so most of the interface lives in three sizes: xs, sm and base. Size in the tuner sets text-sm and the scale follows it."
+      description="Three families and Tailwind's size scale. shadcn sets UI text at text-sm, so most of the interface lives in three sizes: xs, sm and base. Every system uses these sizes; a system feels larger or smaller by which steps it uses."
     >
       <Subsection title="Families">
         <div className="grid gap-4 lg:grid-cols-3">
@@ -90,9 +91,9 @@ export function TypeSection() {
 
       <Subsection
         title="Flow"
-        description={`Space between paragraphs of running text: space-y-flow on the parent, or mt-flow. ${theme["--spacing-flow"]}, so it follows the text size.`}
+        description={`Space between paragraphs of running text: space-y-flow on the parent, or mt-flow. ${flow ? `${flow.name}, ` : ""}${theme["--spacing-flow"]}, a spacing step.`}
       >
-        <div className="max-w-prose space-y-flow rounded-xl border p-5 text-sm">
+        <div className="max-w-prose space-y-flow rounded-xl border p-6 text-sm">
           <p>
             Mateo’s override splits his shift in two. He hands off to Alex at 23:00 and is back on at 03:07, so the
             rotation continues without a gap.
@@ -108,7 +109,7 @@ export function TypeSection() {
         <Subsection title="Weights" description="shadcn uses medium for labels and titles, semibold for headings.">
           <div className="flex flex-col gap-2">
             {weights.map((weight) => (
-              <div key={weight.name} className="flex items-baseline justify-between gap-3">
+              <div key={weight.name} className="flex items-baseline justify-between gap-4">
                 <span className={cn(weight.className, "text-lg")}>Shift handoff</span>
                 <Readout value={`${weight.className} · ${weight.value}`} />
               </div>
@@ -118,7 +119,7 @@ export function TypeSection() {
         <Subsection title="Tracking" description="Tight for large headings; wide for small caps labels.">
           <div className="flex flex-col gap-2">
             {tracking.map((step) => (
-              <div key={step.name} className="flex items-baseline justify-between gap-3">
+              <div key={step.name} className="flex items-baseline justify-between gap-4">
                 <span className={cn(step.className, "text-lg")}>Shift handoff</span>
                 <Readout value={step.value} />
               </div>
@@ -126,7 +127,7 @@ export function TypeSection() {
           </div>
         </Subsection>
         <Subsection title="Leading" description="Line height for running text. relaxed is used in chat answers.">
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             {leading.map((step) => (
               <div key={step.name} className="flex flex-col gap-1">
                 <Readout value={`${step.className} · ${step.value}`} />

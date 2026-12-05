@@ -172,8 +172,8 @@ export function TokenLinkStatus({
   const [adding, setAdding] = React.useState(false)
   if (link.linked)
     return (
-      <div className="flex flex-col gap-3 rounded-md border p-3">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col gap-4 rounded-md border p-4">
+        <div className="flex items-center gap-4">
           {link.linked.color ? <Swatch color={link.linked.color} /> : null}
           <div className="flex min-w-0 flex-col">
             <span className="font-medium">Linked</span>
@@ -212,7 +212,7 @@ export function TokenLinkStatus({
   if (!link.offPalette) return null
   const { nearest, color } = link.offPalette
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-warning/40 bg-warning/5 p-3">
+    <div className="flex flex-col gap-4 rounded-md border border-warning/40 bg-warning/5 p-4">
       <span className="font-medium">Not in the palette</span>
       {nearest ? (
         <CompareSwatches
@@ -255,7 +255,7 @@ export function TokenLinkStatus({
             </DialogDescription>
           </DialogHeader>
           {ds.active ? (
-            <div className="-mx-6 max-h-[65vh] overflow-y-auto px-6 py-1">
+            <div className="-mx-6 max-h-overlay overflow-y-auto px-6 py-1">
               <AddScaleView
                 color={color}
                 palette={ds.active.system.palette}

@@ -211,7 +211,7 @@ export function OverlaysAndFeedback() {
       title="Overlays and feedback"
       description="Every stock overlay and toast, live, so you can feel how things arrive and leave. Each tile says how it moves; every action ends in a toast. Press ⌘K anywhere on this page for the command palette."
     >
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Tile name="Dropdown menu" motion="fade + zoom 95% + 8px slide · 100ms">
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -309,7 +309,7 @@ export function OverlaysAndFeedback() {
               @alex
             </HoverCardTrigger>
             <HoverCardContent className="w-64">
-              <div className="flex gap-3">
+              <div className="flex gap-4">
                 <Avatar>
                   <AvatarFallback>AM</AvatarFallback>
                 </Avatar>
@@ -384,7 +384,7 @@ export function OverlaysAndFeedback() {
                 </DialogDescription>
               </DialogHeader>
               <FieldGroup>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-4">
                   <Field>
                     <FieldLabel htmlFor="dialog-start">Starts</FieldLabel>
                     <Input
@@ -463,7 +463,7 @@ export function OverlaysAndFeedback() {
                   Primary · override, Fri 11:07 to Sat 03:07
                 </SheetDescription>
               </SheetHeader>
-              <div className="flex flex-col gap-3 px-4 text-sm text-muted-foreground">
+              <div className="flex flex-col gap-4 px-4 text-sm text-muted-foreground">
                 <p>Covering part of Mateo’s shift. Mateo is back at 03:07.</p>
                 <p>Announced in #support-rota at 11:02.</p>
               </div>

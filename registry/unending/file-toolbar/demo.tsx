@@ -72,7 +72,7 @@ export default function FileToolbarDemo() {
         <Resizable />
       </Example>
       <Example title="Save states" description="Saved shows a relative time; saving, unsaved and failed saves read at a glance.">
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           {statuses.map(({ label, status }) => (
             <FileToolbar
               key={label}

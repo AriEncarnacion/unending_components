@@ -14,7 +14,8 @@ const TUNE = {
   cardShare: 0.2825,
   minCard: 240,
   slide: 0.4,
-  duration: 560,
+  duration: 500,
+  openAfter: 0.7,
   pxPerCard: 100,
   commit: 0.2,
   settleMs: 140,
@@ -23,6 +24,14 @@ const TUNE = {
   dwellMs: 40,
   captionSlow: 1.5,
   captionSettle: 0.1,
+  squash: 0.9,
+  minAspect: 0.6,
+  maxAspect: 1.6,
+  minTiltCos: 0.25,
+  perspective: 3,
+  overscan: 1.2,
+  speedSmoothing: 0.6,
+  hoverSeconds: 0.08,
 }
 
 const SHAPE: [number, number][] = [
@@ -127,11 +136,11 @@ function measure(stage: HTMLElement): Size {
   )
   const rad = Math.PI / 180
   const h =
-    (W * 0.9 * Math.abs(Math.cos(TUNE.rotation * rad))) /
-    Math.max(0.25, Math.abs(Math.cos(TUNE.tilt * rad)))
+    (W * TUNE.squash * Math.abs(Math.cos(TUNE.rotation * rad))) /
+    Math.max(TUNE.minTiltCos, Math.abs(Math.cos(TUNE.tilt * rad)))
   return {
     W,
-    H: Math.round(Math.min(W * 1.6, Math.max(W * 0.6, h))),
+    H: Math.round(Math.min(W * TUNE.maxAspect, Math.max(W * TUNE.minAspect, h))),
     SW: stage.clientWidth,
     SH: stage.clientHeight,
   }
@@ -142,7 +151,7 @@ function slotRange(pos: number, n: number, s: Size): [number, number] {
     gap = TUNE.gap * s.W,
     base = Math.round(pos)
   const reach =
-    L / 2 + Math.hypot(TUNE.offsetX * s.SW, TUNE.offsetY * s.SH) + s.W * 1.2
+    L / 2 + Math.hypot(TUNE.offsetX * s.SW, TUNE.offsetY * s.SH) + s.W * TUNE.overscan
   return [
     Math.max(0, base - Math.ceil(reach / (gap * TUNE.passedGap)) - 1),
     Math.min(n - 1, base + Math.ceil(reach / gap) + 1),
@@ -276,8 +285,8 @@ export function IsoStack<T>({
     const x = (d * step * s.SW) / L + TUNE.offsetX * s.SW
     const y = (-d * step * s.SH) / L + TUNE.offsetY * s.SH
     el.style.transform =
-      `translate(-50%, -50%) translate(${x}px, ${y}px) perspective(${s.W * 3}px) rotateY(${TUNE.rotation}deg) ` +
-      `rotateX(${TUNE.tilt}deg) skewY(${-TUNE.skew}deg) scaleX(0.9) translateX(${(e.hv.get(k) ?? 0) * s.W * TUNE.slide}px)`
+      `translate(-50%, -50%) translate(${x}px, ${y}px) perspective(${s.W * TUNE.perspective}px) rotateY(${TUNE.rotation}deg) ` +
+      `rotateX(${TUNE.tilt}deg) skewY(${-TUNE.skew}deg) scaleX(${TUNE.squash}) translateX(${(e.hv.get(k) ?? 0) * s.W * TUNE.slide}px)`
     el.style.zIndex = String(1000 - Math.round(d * 10))
     const focused = Math.round(d) === 0
     el.tabIndex = focused ? 0 : -1
@@ -382,7 +391,8 @@ export function IsoStack<T>({
         const before = e.pos
         e.pos = e.tween.from + (e.tween.to - e.tween.from) * easeOut(p)
         e.speed =
-          e.speed * 0.6 + (Math.abs(e.pos - before) / Math.max(dt, 0.001)) * 0.4
+          e.speed * TUNE.speedSmoothing +
+          (Math.abs(e.pos - before) / Math.max(dt, 0.001)) * (1 - TUNE.speedSmoothing)
         setRange((current) => {
           const next = slotRange(e.pos, count, size)
           return current[0] === next[0] && current[1] === next[1]
@@ -392,7 +402,7 @@ export function IsoStack<T>({
         if (e.hoverK !== null && !els.current.has(e.hoverK)) e.hoverK = null
         resolveHover(dt)
         const outK = e.hoverK ?? Math.round(e.pos),
-          k = reduce.current ? 1 : 1 - Math.exp(-dt / 0.08)
+          k = reduce.current ? 1 : 1 - Math.exp(-dt / TUNE.hoverSeconds)
         for (const [slot, el] of els.current) {
           const hv = e.hv.get(slot) ?? 0
           e.hv.set(slot, hv + ((slot === outK ? 1 : 0) - hv) * k)
@@ -478,7 +488,7 @@ export function IsoStack<T>({
       go(d)
       window.setTimeout(
         () => latest.current.onOpen(item),
-        reduce.current ? 0 : 380
+        reduce.current ? 0 : TUNE.duration * TUNE.openAfter
       )
     },
     [go]

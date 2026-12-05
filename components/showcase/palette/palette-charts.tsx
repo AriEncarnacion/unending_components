@@ -154,7 +154,7 @@ function CurveChart({
                     cy={y(Math.min(range.max, Math.max(range.min, c[channel])))}
                     r={5}
                     fill={paint(c, vision)}
-                    className="cursor-ns-resize stroke-foreground outline-none focus-visible:stroke-ring focus-visible:stroke-[3px]"
+                    className="cursor-ns-resize stroke-foreground outline-none focus-visible:stroke-ring focus-visible:stroke-3"
                     strokeWidth={1.25}
                     tabIndex={0}
                     role="slider"
@@ -262,7 +262,7 @@ export function ContrastMatrix({ scale, vision }: { scale: Scale; vision: Vision
   const score = (text: Oklch, bg: Oklch) =>
     method === "wcag" ? wcag(perceived(text, vision), perceived(bg, vision)) : Math.abs(apca(perceived(text, vision), perceived(bg, vision)))
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <ToggleGroup
           variant="outline"
@@ -294,7 +294,7 @@ export function ContrastMatrix({ scale, vision }: { scale: Scale; vision: Vision
         </ToggleGroup>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[40rem] table-fixed border-separate border-spacing-0.5 text-xs">
+        <table className="w-full min-w-160 table-fixed border-separate border-spacing-0.5 text-xs">
           <caption className="sr-only">
             {scale.name}: text step (rows) on background step (columns), {method === "wcag" ? "WCAG ratio" : "APCA Lc"}
           </caption>
@@ -344,10 +344,10 @@ export function UsagePreview({ scale, vision }: { scale: Scale; vision: Vision }
   const [picked, setPicked] = React.useState(1)
   const rows = ["Quarterly review", "Shift handover", "Release notes"]
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <div className="overflow-hidden rounded-xl border p-4 sm:p-6" style={{ background: s(1), color: s(12) }}>
         <div className="mx-auto flex max-w-xl flex-col gap-4 rounded-lg p-4" style={{ background: s(2), boxShadow: `inset 0 0 0 1px ${s(6)}` }}>
-          <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start justify-between gap-4">
             <div className="flex flex-col gap-1">
               <span className="font-heading text-lg font-semibold">Documents</span>
               <span className="text-sm" style={{ color: s(11) }}>

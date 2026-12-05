@@ -14,6 +14,8 @@ import { useTokens } from "@/components/showcase/token-overrides"
 
 import { formatPx, Readout, Section, Subsection, toPx } from "./section"
 
+const widestBreakpoint = Math.max(...breakpoints.map((point) => point.px))
+
 const radiusUse: Record<string, string> = {
   sm: "Tooltips, small items",
   md: "Menu items, tab triggers",
@@ -41,23 +43,22 @@ const shadowUse: Record<string, string> = {
 }
 
 export function SpacingSection() {
-  const { theme } = useTokens()
-  const unit = toPx(theme["--spacing"])
+  const unit = 4
   return (
     <Section
       id="spacing"
       title="Spacing"
       description={
         <>
-          One unit, <code className="font-mono">--spacing</code> ({theme["--spacing"]} = {formatPx(unit)}),
-          multiplied. Every padding, gap, margin, width and height utility is a multiple of it, so
-          tuning the unit scales the whole layout’s density.
+          Tailwind’s unit, <code className="font-mono">--spacing</code> (0.25rem = 4px), multiplied. Every padding,
+          gap, margin, width and height utility is a multiple of it, and it’s the same in every system: a system is
+          denser or roomier by which steps it uses. Layout uses even steps, the 8-point grid.
         </>
       }
     >
       <div className="flex flex-col gap-1.5 rounded-xl border p-4">
         {spacingSteps.map((step) => (
-          <div key={step} className="grid grid-cols-[3rem_4.5rem_minmax(0,1fr)] items-center gap-3">
+          <div key={step} className="grid grid-cols-[3rem_4.5rem_minmax(0,1fr)] items-center gap-4">
             <code className="font-mono text-xs">{step}</code>
             <Readout value={formatPx(step * unit)} />
             <span className="h-3 rounded-sm bg-primary/80" style={{ width: `calc(var(--spacing) * ${step})` }} />
@@ -122,8 +123,8 @@ export function RadiusSection() {
         </div>
       </div>
       <Subsection title="Nesting" description="A card (xl) holding a code block (lg) holding a button (lg, capped at 12px for sm). The steps keep inner corners from looking pinched.">
-        <div className="max-w-md rounded-xl border bg-card p-3">
-          <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/50 p-3">
+        <div className="max-w-md rounded-xl border bg-card p-4">
+          <div className="flex items-center justify-between gap-4 rounded-lg border bg-muted/50 p-4">
             <code className="font-mono text-xs">npx shadcn add …/review-deck</code>
             <Button size="sm" variant="outline">Copy</Button>
           </div>
@@ -142,8 +143,8 @@ export function ElevationSection() {
     >
       <div className="grid grid-cols-2 gap-6 rounded-xl bg-muted/40 p-6 sm:grid-cols-4 lg:grid-cols-7">
         {shadowSteps.map((step) => (
-          <div key={step.name} className="flex flex-col gap-3">
-            <div className={cn(step.className, "grid aspect-[4/3] place-items-center rounded-xl bg-card text-xs text-muted-foreground")}>
+          <div key={step.name} className="flex flex-col gap-4">
+            <div className={cn(step.className, "grid aspect-4/3 place-items-center rounded-xl bg-card text-xs text-muted-foreground")}>
               {shadowUse[step.name] ?? ""}
             </div>
             <div className="flex flex-col">
@@ -182,7 +183,7 @@ export function SizingSection() {
     >
       <div className="grid gap-6 lg:grid-cols-2">
         <Subsection title="Heights">
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             {[
               { label: "xs · h-6 · 24px", node: <Button size="xs">Button</Button> },
               { label: "sm · h-7 · 28px", node: <Button size="sm">Button</Button> },
@@ -190,7 +191,7 @@ export function SizingSection() {
               { label: "lg · h-9 · 36px", node: <Button size="lg">Button</Button> },
               { label: "icon · size-8", node: <><Button size="icon" aria-label="Add"><PlusIcon /></Button><Button size="icon-sm" variant="outline" aria-label="Search"><SearchIcon /></Button></> },
             ].map((row) => (
-              <div key={row.label} className="flex flex-wrap items-center gap-3">
+              <div key={row.label} className="flex flex-wrap items-center gap-4">
                 <Readout value={row.label} className="w-40" />
                 {row.node}
               </div>
@@ -199,22 +200,22 @@ export function SizingSection() {
         </Subsection>
         <Subsection title="Focus, selection and borders">
           <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-4">
               <Button variant="outline" className="border-ring ring-3 ring-ring/50">Focused</Button>
               <Input className="w-40 border-ring ring-3 ring-ring/50" defaultValue="Focused input" aria-label="Focused input example" />
               <Readout value="ring-3 ring-ring/50 border-ring" />
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-4">
               <Input aria-invalid className="w-40" defaultValue="Invalid" aria-label="Invalid input example" />
               <Readout value="aria-invalid · destructive ring" />
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-4">
               <Switch defaultChecked aria-label="Example switch" />
               <Badge>Badge</Badge>
               <Kbd>⌘K</Kbd>
               <Readout value="icons size-4 (16px) · 3.5 in sm" />
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-4">
               <span className="h-10 w-24 rounded-md border" />
               <span className="h-10 w-24 rounded-md border-2" />
               <Readout value="border = 1px (default), 2px for emphasis" />
@@ -245,13 +246,13 @@ export function BreakpointSection() {
     >
       <div className="flex flex-col gap-2 rounded-xl border p-4">
         {breakpoints.map((point) => (
-          <div key={point.name} className="grid grid-cols-[3rem_7rem_minmax(0,1fr)] items-center gap-3">
+          <div key={point.name} className="grid grid-cols-[3rem_7rem_minmax(0,1fr)] items-center gap-4">
             <code className="font-mono text-xs">{point.name}</code>
             <Readout value={`${point.value} · ${point.px}px`} />
             <div className="flex items-center gap-2">
               <span
                 className={cn("h-2 rounded-full", width >= point.px ? "bg-primary" : "bg-muted")}
-                style={{ width: `${(point.px / 1536) * 100}%` }}
+                style={{ width: `${(point.px / widestBreakpoint) * 100}%` }}
               />
               {"note" in point ? <span className="text-xs text-muted-foreground">{point.note}</span> : null}
             </div>

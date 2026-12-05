@@ -33,6 +33,7 @@ Don't use it to create or resize events. It is read-and-navigate only.
 - **Wheel**: horizontal trackpad scroll, or Shift with a vertical wheel, scrubs. It snaps 140ms after the scrolling stops.
 - **Keyboard**: the Slider animates each step, and the readout and details update as it moves.
 - **Reduced motion**: every animated jump becomes an instant move.
+- **Glide length**: an animated move takes 300ms plus 400ms per span travelled, capped at 700ms. That runs past the 300ms limit for motion that blocks input, which is deliberate: the playhead never blocks input (any drag, wheel or key cancels the glide at once), and a jump of several days needs the longer travel time to read as movement along the track rather than a cut.
 
 ## States
 

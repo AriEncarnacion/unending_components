@@ -16,6 +16,8 @@ import { useEntryTuning } from "@/lib/tuning"
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
+const GLIDE_MS_PER_SPAN = 400
+const WHEEL_SETTLE_MS = 140
 
 export type EpochMs = number
 export type DurationMs = number
@@ -193,7 +195,7 @@ function TimelineScrubber({
 }: TimelineScrubberProps) {
   const tuning = useEntryTuning("timeline-scrubber", {
     spanDays: 14,
-    glideMinMs: 320,
+    glideMinMs: 300,
     glideMaxMs: 700,
     snapPercent: 4,
     flickCarry: 200,
@@ -261,7 +263,7 @@ function TimelineScrubber({
       setKeyboardTarget(fromKeyboard ? end : undefined)
       const began = performance.now()
       const length =
-        duration ?? Math.min(glideMaxMs, glideMinMs + (Math.abs(end - start) / span) * 400)
+        duration ?? Math.min(glideMaxMs, glideMinMs + (Math.abs(end - start) / span) * GLIDE_MS_PER_SPAN)
       const step = (time: number) => {
         const progress = Math.max(0, Math.min(1, (time - began) / length))
         if (progress === 1) {
@@ -309,12 +311,12 @@ function TimelineScrubber({
       moveTo(current.current + (delta / element.clientWidth) * span)
       wheelTimer.current = window.setTimeout(() => {
         const target = snap(current.current)
-        if (target !== current.current) animateTo(target, 320)
-      }, 140)
+        if (target !== current.current) animateTo(target, glideMinMs)
+      }, WHEEL_SETTLE_MS)
     }
     element.addEventListener("wheel", wheel, { passive: false })
     return () => element.removeEventListener("wheel", wheel)
-  }, [animateTo, moveTo, snap, span, stop])
+  }, [animateTo, glideMinMs, moveTo, snap, span, stop])
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || drag.current) return
@@ -366,7 +368,7 @@ function TimelineScrubber({
       <section
         data-slot="timeline-scrubber"
         aria-busy="true"
-        className={cn("flex flex-col gap-3", className)}
+        className={cn("flex flex-col gap-4", className)}
         {...props}
       >
         <div className="h-7" />
@@ -460,7 +462,7 @@ function TimelineScrubber({
       <div
         data-slot="timeline-scrubber-track"
         data-dragging={dragging || undefined}
-        className="flex cursor-grab touch-pan-y gap-3 select-none data-dragging:cursor-grabbing"
+        className="flex cursor-grab touch-pan-y gap-4 select-none data-dragging:cursor-grabbing"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
@@ -510,7 +512,7 @@ function TimelineScrubber({
                 role="group"
                 aria-label={lane.label}
                 className={cn(
-                  "relative h-10 overflow-hidden [container-type:inline-size]",
+                  "@container relative h-10 overflow-hidden",
                   fade
                 )}
               >
@@ -596,7 +598,7 @@ function TimelineScrubber({
         }}
       />
 
-      <dl className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
+      <dl className="grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
         {lanes.map((lane) => {
           const event = lane.events.find((e) => covers(e, center))
           if (renderDetail)

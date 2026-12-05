@@ -26,7 +26,7 @@ export function hasDemo(name: string) {
 
 function DemoSkeleton() {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <Skeleton className="h-5 w-40" />
       <Skeleton className="h-4 w-72 max-w-full" />
       <Skeleton className="h-64 w-full" />

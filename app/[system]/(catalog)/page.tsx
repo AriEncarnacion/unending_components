@@ -15,7 +15,7 @@ export default async function CatalogPage({ params }: { params: Promise<{ system
   const { system } = await params
   return (
     <div className="flex flex-col gap-10">
-      <header className="flex max-w-2xl flex-col gap-3">
+      <header className="flex max-w-2xl flex-col gap-4">
         <h1 className="text-3xl font-semibold tracking-tight text-balance">
           Components named for what you’re trying to do
         </h1>
@@ -23,13 +23,13 @@ export default async function CatalogPage({ params }: { params: Promise<{ system
           Each entry is an intent, such as scrubbing through parallel schedules
           or reading an agent’s answer as it streams. It’s built from stock
           shadcn parts on one shared theme and installs with one command from{" "}
-          <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.85em]">
+          <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-code">
             {REGISTRY_ADDRESS}
           </code>
           .
         </p>
       </header>
-      <ItemGroup className="grid gap-3 sm:grid-cols-2">
+      <ItemGroup className="grid gap-4 sm:grid-cols-2">
         {entries.map((entry) => (
           <Item
             key={entry.name}

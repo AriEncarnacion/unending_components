@@ -1,5 +1,10 @@
-const fixedClass = /(?:^|[\s:"'`])text-\[(?:length:)?-?\d*\.?\d+(?:px|rem|pt|pc|cm|mm|in|q|vw|vh|vmin|vmax|cqi|cqw)\]/i
-const fixedValue = /^\s*-?\d*\.?\d+\s*(?:px|rem|pt|pc|cm|mm|in|q|vw|vh|vmin|vmax|cqi|cqw)?\s*$/i
+const absoluteUnit = "(?:px|rem|pt|pc|cm|mm|in|q|vw|vh|svh|dvh|lvh|vmin|vmax|cqi|cqw)"
+const fixedClass = new RegExp(
+  `(?:^|[\\s:"'\`])text-\\[(?:length:)?(?:-?\\d*\\.?\\d+${absoluteUnit}\\]|(?:clamp|calc|min|max)\\()`,
+  "i"
+)
+const fixedValue = new RegExp(`^\\s*-?\\d*\\.?\\d+\\s*${absoluteUnit}?\\s*$`, "i")
+const absoluteInside = new RegExp(`\\d${absoluteUnit}(?![a-z])`, "i")
 
 const rule = {
   meta: {
@@ -23,7 +28,9 @@ const rule = {
       key && ((key.type === "Identifier" && key.name === "fontSize") || (key.type === "Literal" && key.value === "fontSize"))
     const fixed = (value) =>
       value &&
-      ((value.type === "Literal" && (typeof value.value === "number" || fixedValue.test(String(value.value)))) ||
+      ((value.type === "Literal" &&
+        (typeof value.value === "number" || fixedValue.test(String(value.value)) || absoluteInside.test(String(value.value)))) ||
+        (value.type === "TemplateLiteral" && value.quasis.some((quasi) => absoluteInside.test(`0${quasi.value.cooked}`))) ||
         (value.type === "JSXExpressionContainer" && fixed(value.expression)))
     return {
       Literal(node) {

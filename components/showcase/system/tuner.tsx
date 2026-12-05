@@ -1,24 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { CopyIcon, RotateCcwIcon } from "lucide-react"
+import { RotateCcwIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import {
-  CodeBlock,
-  CodeBlockActions,
-  CodeBlockContent,
-  CodeBlockCopyButton,
-} from "@/components/ui/code-block"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
+import { Field, FieldContent, FieldLabel, FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import {
   Select,
   SelectContent,
@@ -32,14 +20,14 @@ import { Slider } from "@/components/ui/slider"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { formatOklch, hexToOklch, parseOklch, toHex, toRGBA } from "@/lib/color"
 import { colorGroups, easings } from "@/lib/tokens"
-import { exportCss, themeDefaults, useTokens, type ThemeVar } from "@/components/showcase/token-overrides"
+import { themeDefaults, useTokens, type ThemeVar } from "@/components/showcase/token-overrides"
 import { InspectorPanel, InspectorRow, InspectorSection } from "@/registry/unending/inspector-panel/inspector-panel"
 import { PaletteSwatches } from "@/components/showcase/palette/palette-swatches"
 import { TokenLinkStatus, useTokenLink } from "@/components/showcase/palette/token-link"
 import { useDesignSystems } from "@/components/showcase/design-systems/provider"
-import { flowOptions, leadingOptions } from "@/lib/design-systems/type-scale"
+import { durationOptions, flowOptions, lengthPx, radiusOptions, type Option } from "@/lib/design-systems/theme-values"
 
-import { formatPx, Readout, toPx, useMounted } from "./section"
+import { formatPx, Readout, useMounted } from "./section"
 
 const single = (value: number | readonly number[]) => (Array.isArray(value) ? value[0] : value) as number
 
@@ -56,7 +44,7 @@ function ColorEditor({ token, scheme }: { token: string; scheme: "light" | "dark
   const channel = (name: "l" | "c" | "h" | "alpha", label: string, max: number, step: number, display: (n: number) => string) =>
     parsed ? (
       <InspectorRow label={label} htmlFor={id(name)}>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           <Slider
             id={id(name)}
             aria-label={`${token} ${label}`}
@@ -72,7 +60,7 @@ function ColorEditor({ token, scheme }: { token: string; scheme: "light" | "dark
     ) : null
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
         <label
           className="relative size-9 shrink-0 cursor-pointer overflow-hidden rounded-lg border focus-within:ring-3 focus-within:ring-ring/50"
@@ -114,39 +102,23 @@ function ColorEditor({ token, scheme }: { token: string; scheme: "light" | "dark
   )
 }
 
-function ThemeSlider({
+function ThemeChoice({
   name,
   label,
-  min,
-  max,
-  step,
-  unit,
-  display,
+  options,
+  sample,
 }: {
   name: ThemeVar
   label: string
-  min: number
-  max: number
-  step: number
-  unit: "rem" | "ms"
-  display: (value: string) => string
+  options: Option[]
+  sample: (value: string) => React.ReactNode
 }) {
   const { theme, setTheme, overrides } = useTokens()
-  const current = parseFloat(theme[name])
-  const id = `tune-${name.slice(2)}`
+  const id = (value: string) => `tune-${name.slice(2)}-${value}`
   return (
-    <InspectorRow label={label} htmlFor={id}>
-      <div className="flex items-center gap-2">
-        <Slider
-          id={id}
-          aria-label={label}
-          min={min}
-          max={max}
-          step={step}
-          value={current}
-          onValueChange={(next) => setTheme(name, `${Number(single(next).toFixed(4))}${unit}`)}
-        />
-        <Readout value={display(theme[name])} className="w-14 text-right" />
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-muted-foreground">{label}</span>
         <Button
           size="icon-xs"
           variant="ghost"
@@ -157,7 +129,39 @@ function ThemeSlider({
           <RotateCcwIcon />
         </Button>
       </div>
-    </InspectorRow>
+      <RadioGroup value={theme[name]} onValueChange={(next) => setTheme(name, String(next))} aria-label={label} className="gap-2">
+        {options.map((option) => (
+          <FieldLabel key={option.value} htmlFor={id(option.value)}>
+            <Field orientation="horizontal">
+              {sample(option.value)}
+              <FieldContent>
+                <FieldTitle>{option.name}</FieldTitle>
+                <Readout value={`${option.value} · ${formatPx(lengthPx(option.value))}`} />
+              </FieldContent>
+              <RadioGroupItem value={option.value} id={id(option.value)} aria-label={option.name} />
+            </Field>
+          </FieldLabel>
+        ))}
+      </RadioGroup>
+    </div>
+  )
+}
+
+function RadiusSample({ value }: { value: string }) {
+  return (
+    <div className="flex shrink-0 items-center gap-2" style={{ "--radius": value } as React.CSSProperties} aria-hidden>
+      <div className="size-8 rounded-xl border bg-card" />
+      <div className="flex h-6 items-center rounded-md bg-primary px-2 text-xs text-primary-foreground">Save</div>
+    </div>
+  )
+}
+
+function FlowSample({ value }: { value: string }) {
+  return (
+    <div className="flex w-12 shrink-0 flex-col space-y-flow" style={{ "--spacing-flow": value } as React.CSSProperties} aria-hidden>
+      <div className="h-1 rounded-full bg-muted-foreground/40" />
+      <div className="h-1 rounded-full bg-muted-foreground/40" />
+    </div>
   )
 }
 
@@ -178,7 +182,7 @@ function PresetSelect({
   const describe = (value: string) => {
     if (value === "stock") return stock ?? "Stock"
     const option = options.find((o) => o.value === value)
-    return option ? `${option.name} (${option.value})` : value
+    return option ? (option.name === option.value ? option.value : `${option.name} (${option.value})`) : value
   }
   return (
     <InspectorRow label={label} htmlFor={id}>
@@ -228,7 +232,6 @@ export function Tuner({
   const ds = useDesignSystems()
   const mounted = useMounted()
   const { theme, fonts, setTheme, changed, reset } = tokens
-  const css = exportCss(tokens)
   const fontValue = (role: "sans" | "heading" | "mono") => theme[`--font-${role}`] || fonts[role][0].family
   const fontLabel = (role: "sans" | "heading" | "mono") =>
     fonts[role].find((f) => f.family === fontValue(role))?.label
@@ -280,9 +283,15 @@ export function Tuner({
             <PaletteSwatches token={token} scheme={scheme} />
           </InspectorSection>
 
-          <InspectorSection title="Shape and space" summary={`${theme["--radius"]} · ${theme["--spacing"]}`} defaultOpen={false}>
-            <ThemeSlider name="--radius" label="Radius" min={0} max={1.5} step={0.025} unit="rem" display={(v) => formatPx(toPx(v))} />
-            <ThemeSlider name="--spacing" label="Spacing unit" min={0.1875} max={0.3125} step={0.0078125} unit="rem" display={(v) => formatPx(toPx(v))} />
+          <InspectorSection
+            title="Shape"
+            summary={radiusOptions.find((option) => option.value === theme["--radius"])?.name ?? theme["--radius"]}
+            defaultOpen={false}
+          >
+            <ThemeChoice name="--radius" label="Radius" options={radiusOptions} sample={(value) => <RadiusSample value={value} />} />
+            <p className="text-xs text-muted-foreground text-pretty">
+              Every rounded-* step is a whole pixel at these radii. Spacing is Tailwind’s 4px unit in every system.
+            </p>
           </InspectorSection>
 
           <InspectorSection
@@ -315,25 +324,10 @@ export function Tuner({
                 </Select>
               </InspectorRow>
             ))}
-            <ThemeSlider
-              name="--text-sm"
-              label="Size"
-              min={0.75}
-              max={1.0625}
-              step={0.03125}
-              unit="rem"
-              display={(v) => formatPx(toPx(v))}
-            />
-            <PresetSelect
-              name="--leading-body"
-              label="Leading"
-              options={leadingOptions}
-              stock="Stock (per size)"
-            />
-            <PresetSelect name="--spacing-flow" label="Flow" options={flowOptions} />
+            <ThemeChoice name="--spacing-flow" label="Flow" options={flowOptions} sample={(value) => <FlowSample value={value} />} />
             <p className="text-xs text-muted-foreground text-pretty">
-              Size is UI text (text-sm); the whole text scale follows it. Leading is the line height of running text, xs
-              to lg. Flow is the space between paragraphs (space-y-flow).
+              Flow is the space between paragraphs (space-y-flow), a spacing step. Text sizes and line heights are
+              Tailwind’s in every system.
             </p>
           </InspectorSection>
 
@@ -342,15 +336,7 @@ export function Tuner({
             summary={`${theme["--default-transition-duration"]} · ${easings.find((e) => e.value === theme["--default-transition-timing-function"])?.name ?? "custom"}`}
             defaultOpen={false}
           >
-            <ThemeSlider
-              name="--default-transition-duration"
-              label="Duration"
-              min={50}
-              max={600}
-              step={10}
-              unit="ms"
-              display={(v) => v}
-            />
+            <PresetSelect name="--default-transition-duration" label="Duration" options={durationOptions} />
             <InspectorRow label="Curve" htmlFor="tune-curve">
               <Select
                 value={theme["--default-transition-timing-function"]}
@@ -374,27 +360,6 @@ export function Tuner({
           </InspectorSection>
 
           <div className="flex shrink-0 flex-col gap-2 p-4">
-            <Dialog>
-              <DialogTrigger render={<Button className="w-full" />}>
-                <CopyIcon data-icon="inline-start" />
-                Export CSS
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>Export the tuned tokens</DialogTitle>
-                  <DialogDescription>
-                    Paste over the :root and .dark blocks in app/globals.css, then run npm run registry:build so
-                    every catalog entry picks them up.
-                  </DialogDescription>
-                </DialogHeader>
-                <CodeBlock size="sm">
-                  <CodeBlockActions>
-                    <CodeBlockCopyButton value={css} />
-                  </CodeBlockActions>
-                  <CodeBlockContent className="max-h-[60svh]">{css}</CodeBlockContent>
-                </CodeBlock>
-              </DialogContent>
-            </Dialog>
             <p className="text-xs text-muted-foreground">
               Changes are kept in this browser and apply across the catalog until you revert.
             </p>

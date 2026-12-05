@@ -11,7 +11,8 @@ function Frame({ query, title, mobile = false }: { query: string; title: string;
       <iframe
         title={title}
         src={`/${system}/preview/page-nav?${query}`}
-        className={mobile ? "mx-auto block h-[30rem] w-[390px] bg-background" : "block h-[30rem] w-full min-w-[860px] bg-background"}
+        // eslint-disable-next-line unending/no-arbitrary-value -- 390px is an iPhone viewport, so the frame shows the phone layout at a real phone width
+        className={mobile ? "mx-auto block h-120 w-[390px] bg-background" : "block h-120 w-full min-w-215 bg-background"}
       />
     </div>
   )
