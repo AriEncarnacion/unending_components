@@ -78,5 +78,5 @@ export function toPx(value: string) {
 }
 
 export function formatPx(px: number) {
-  return `${Number(px.toFixed(1))}px`
+  return `${Number(px.toFixed(4))}px`
 }

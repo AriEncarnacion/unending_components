@@ -1,6 +1,6 @@
 import { STEPS, type Scale } from "../palette.ts"
 import { fontById } from "./fonts.ts"
-import { toRem } from "./type-scale.ts"
+import { durationOptions, flowOptions, isOption, radiusOptions } from "./theme-values.ts"
 
 export type SystemId = string
 export type EntryName = string
@@ -8,33 +8,25 @@ export type TokenName = string
 
 export type ThemeVar =
   | "--radius"
-  | "--spacing"
   | "--font-sans"
   | "--font-heading"
   | "--font-mono"
-  | "--text-sm"
-  | "--leading-body"
   | "--spacing-flow"
   | "--default-transition-duration"
   | "--default-transition-timing-function"
 
-export type ScopedThemeVar = "--radius" | "--spacing" | "--default-transition-duration" | "--default-transition-timing-function"
+export type ScopedThemeVar = "--default-transition-duration" | "--default-transition-timing-function"
 
 export const themeVars: ThemeVar[] = [
   "--radius",
-  "--spacing",
   "--font-sans",
   "--font-heading",
   "--font-mono",
-  "--text-sm",
-  "--leading-body",
   "--spacing-flow",
   "--default-transition-duration",
   "--default-transition-timing-function",
 ]
 export const scopedThemeVars: ScopedThemeVar[] = [
-  "--radius",
-  "--spacing",
   "--default-transition-duration",
   "--default-transition-timing-function",
 ]
@@ -196,8 +188,6 @@ export const valueGrammar = {
     String.raw`^(?:#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})|oklch\(${number}%? ${number} ${number}(?: / ${number}%?)?\))$`,
     "i"
   ),
-  length: new RegExp(String.raw`^${number}(?:px|rem|em)$`),
-  duration: new RegExp(String.raw`^${number}m?s$`),
   easing: new RegExp(
     String.raw`^(?:linear|ease|ease-in|ease-out|ease-in-out|cubic-bezier\(${number}, ?${signed}, ?${number}, ?${signed}\))$`
   ),
@@ -205,23 +195,16 @@ export const valueGrammar = {
 
 export const namePattern = /^[\p{L}\p{N}][\p{L}\p{N} '-]{0,39}$/u
 
+const list = (options: { value: string }[]) => options.map((option) => option.value).join(", ")
+
 export function themeValueProblem(name: string, value: string): string | null {
   switch (name) {
     case "--radius":
-    case "--spacing":
-      return valueGrammar.length.test(value) ? null : `${name} must be a length like 0.5rem or 8px`
-    case "--text-sm":
-      return /^\d*\.?\d+(?:px|rem)$/.test(value) && toRem(value) >= 0.5 && toRem(value) <= 1.5
-        ? null
-        : `${name} must be a size between 8px and 24px, like 0.875rem or 14px`
-    case "--leading-body":
-      return /^\d*\.?\d+$/.test(value) && parseFloat(value) >= 1 && parseFloat(value) <= 3
-        ? null
-        : `${name} must be a line height between 1 and 3, like 1.5`
+      return isOption(radiusOptions, value) ? null : `${name} must be one of ${list(radiusOptions)}, so every radius step is a whole pixel`
     case "--spacing-flow":
-      return valueGrammar.length.test(value) ? null : `${name} must be a length like 1.25em`
+      return isOption(flowOptions, value) ? null : `${name} must be a spacing step: ${list(flowOptions)}`
     case "--default-transition-duration":
-      return valueGrammar.duration.test(value) ? null : `${name} must be a duration like 150ms`
+      return isOption(durationOptions, value) ? null : `${name} must be a Tailwind duration step: ${list(durationOptions)}`
     case "--default-transition-timing-function":
       return valueGrammar.easing.test(value) ? null : `${name} must be a CSS easing keyword or cubic-bezier(a, b, c, d)`
     case "--font-sans":

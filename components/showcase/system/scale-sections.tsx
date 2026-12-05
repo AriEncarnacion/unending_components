@@ -41,17 +41,16 @@ const shadowUse: Record<string, string> = {
 }
 
 export function SpacingSection() {
-  const { theme } = useTokens()
-  const unit = toPx(theme["--spacing"])
+  const unit = 4
   return (
     <Section
       id="spacing"
       title="Spacing"
       description={
         <>
-          One unit, <code className="font-mono">--spacing</code> ({theme["--spacing"]} = {formatPx(unit)}),
-          multiplied. Every padding, gap, margin, width and height utility is a multiple of it, so
-          tuning the unit scales the whole layout’s density.
+          Tailwind’s unit, <code className="font-mono">--spacing</code> (0.25rem = 4px), multiplied. Every padding,
+          gap, margin, width and height utility is a multiple of it, and it’s the same in every system: a system is
+          denser or roomier by which steps it uses. Layout uses even steps, the 8-point grid.
         </>
       }
     >

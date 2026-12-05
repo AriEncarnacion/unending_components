@@ -24,6 +24,7 @@ import {
   type KnobValue,
   type ScopedThemeVar,
 } from "@/lib/design-systems/schema"
+import { durationMs, durationOptions } from "@/lib/design-systems/theme-values"
 import { entryKnobs } from "@/lib/entry-knobs"
 import { toCss, toHex } from "@/lib/palette"
 import { colorGroups, easings } from "@/lib/tokens"
@@ -73,7 +74,26 @@ function KnobControl({ entry, knob }: { entry: string; knob: Knob }) {
   let control: React.ReactNode
   if (knob.kind === "boolean")
     control = <Switch id={id} checked={value === true} onCheckedChange={(checked) => set(checked)} />
-  else if (knob.kind === "enum" || knob.kind === "easing") {
+  else if (knob.kind === "duration") {
+    const steps = durationOptions
+      .map((option) => durationMs(option.value))
+      .filter((ms) => (knob.min === undefined || ms >= knob.min) && (knob.max === undefined || ms <= knob.max))
+    const options = steps.includes(Number(knob.default)) ? steps : [...steps, Number(knob.default)].sort((a, b) => a - b)
+    control = (
+      <Select value={String(value)} onValueChange={(next) => next && set(Number(next))}>
+        <SelectTrigger id={id} className="w-full min-w-0">
+          <SelectValue>{(v: string) => `${v}ms`}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {options.map((ms) => (
+            <SelectItem key={ms} value={String(ms)}>
+              {ms}ms
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    )
+  } else if (knob.kind === "enum" || knob.kind === "easing") {
     const options =
       knob.kind === "enum"
         ? (knob.options ?? []).map((option) => ({ value: option, label: option }))
@@ -114,7 +134,7 @@ function KnobControl({ entry, knob }: { entry: string; knob: Knob }) {
     <InspectorRow label={knob.label} htmlFor={id} hint={knob.description}>
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">{control}</div>
-        {knob.kind === "duration" || knob.kind === "distance" || knob.kind === "number" ? (
+        {knob.kind === "distance" || knob.kind === "number" ? (
           <span
             className={cn(
               "w-14 text-right font-mono text-xs tabular-nums",
@@ -131,13 +151,7 @@ function KnobControl({ entry, knob }: { entry: string; knob: Knob }) {
   )
 }
 
-const scopedSliders: { name: ScopedThemeVar; label: string; min: number; max: number; step: number; unit: "rem" | "ms" }[] = [
-  { name: "--radius", label: "Radius", min: 0, max: 1.5, step: 0.025, unit: "rem" },
-  { name: "--spacing", label: "Spacing unit", min: 0.1875, max: 0.3125, step: 0.0078125, unit: "rem" },
-  { name: "--default-transition-duration", label: "Transitions", min: 0, max: 600, step: 10, unit: "ms" },
-]
-
-function ScopedShape({ entry }: { entry: string }) {
+function ScopedMotion({ entry }: { entry: string }) {
   const { tuning, change } = useEntry(entry)
   const tokens = useTokens()
   const set = (name: ScopedThemeVar, next: string | undefined) =>
@@ -147,32 +161,29 @@ function ScopedShape({ entry }: { entry: string }) {
       else theme[name] = next
       return { ...t, tokens: { ...t.tokens, theme } }
     }, name)
+  const duration = tuning.tokens.theme["--default-transition-duration"]
   return (
     <>
-      {scopedSliders.map((slider) => {
-        const tuned = tuning.tokens.theme[slider.name]
-        const value = parseFloat(tuned ?? tokens.theme[slider.name])
-        const id = `scoped-${entry}-${slider.name.slice(2)}`
-        return (
-          <InspectorRow key={slider.name} label={slider.label} htmlFor={id}>
-            <div className="flex items-center gap-2">
-              <Slider
-                id={id}
-                aria-label={slider.label}
-                min={slider.min}
-                max={slider.max}
-                step={slider.step}
-                value={value}
-                onValueChange={(next) => set(slider.name, `${Number(single(next).toFixed(4))}${slider.unit}`)}
-              />
-              <span className={cn("w-14 text-right font-mono text-xs tabular-nums", !tuned && "text-muted-foreground")}>
-                {slider.unit === "rem" ? `${Math.round(value * 16 * 10) / 10}px` : `${value}ms`}
-              </span>
-              <ResetButton label={slider.label} disabled={!tuned} onClick={() => set(slider.name, undefined)} />
-            </div>
-          </InspectorRow>
-        )
-      })}
+      <InspectorRow label="Transitions" htmlFor={`scoped-${entry}-duration`}>
+        <div className="flex items-center gap-2">
+          <Select
+            value={duration ?? tokens.theme["--default-transition-duration"]}
+            onValueChange={(next) => next && set("--default-transition-duration", next)}
+          >
+            <SelectTrigger id={`scoped-${entry}-duration`} className={cn("w-full min-w-0", !duration && "text-muted-foreground")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {durationOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <ResetButton label="Transitions" disabled={!duration} onClick={() => set("--default-transition-duration", undefined)} />
+        </div>
+      </InspectorRow>
       <InspectorRow label="Easing" htmlFor={`scoped-${entry}-ease`}>
         <div className="flex items-center gap-2">
           <Select
@@ -428,8 +439,8 @@ export function EntryTuner({ name, className }: { name: string; className?: stri
           ))}
         </InspectorSection>
       ) : null}
-      <InspectorSection title="Shape and motion" summary="radius, spacing, transitions">
-        <ScopedShape entry={name} />
+      <InspectorSection title="Motion" summary="transitions">
+        <ScopedMotion entry={name} />
       </InspectorSection>
       <InspectorSection title="Colours" summary="palette steps or tokens">
         <ScopedColours entry={name} />

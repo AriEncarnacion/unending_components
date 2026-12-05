@@ -3,7 +3,8 @@
 import { cn } from "cn"
 
 import { leading, tracking, typeSteps, weights } from "@/lib/tokens"
-import { tunedScale } from "@/lib/design-systems/type-scale"
+import { textScale } from "@/lib/design-systems/type-scale"
+import { flowOptions } from "@/lib/design-systems/theme-values"
 import { useTokens } from "@/components/showcase/token-overrides"
 
 import { Readout, Section, Subsection } from "./section"
@@ -46,12 +47,12 @@ function FamilyCard({ role, family, label }: { role: "sans" | "heading" | "mono"
 
 export function TypeSection() {
   const { theme, fonts } = useTokens()
-  const scale = tunedScale({ "--text-sm": theme["--text-sm"], "--leading-body": theme["--leading-body"] || undefined })
-  const px = (n: number) => `${Number(n.toFixed(1))}px`
+  const px = (n: number) => `${Number(n.toFixed(4))}px`
   const readout = (step: string) => {
-    const { rem, leading: lh } = scale[step]
+    const { rem, leading: lh } = textScale[step]
     return `${px(rem * 16)} / ${lh === 1 ? "1" : px(rem * 16 * lh)}`
   }
+  const flow = flowOptions.find((option) => option.value === theme["--spacing-flow"])
   const pick = (role: "sans" | "heading" | "mono") =>
     fonts[role].find((font) => font.family === theme[`--font-${role}`]) ?? fonts[role][0]
 
@@ -59,7 +60,7 @@ export function TypeSection() {
     <Section
       id="type"
       title="Type"
-      description="Three families and Tailwind's size scale. shadcn sets UI text at text-sm, so most of the interface lives in three sizes: xs, sm and base. Size in the tuner sets text-sm and the scale follows it."
+      description="Three families and Tailwind's size scale. shadcn sets UI text at text-sm, so most of the interface lives in three sizes: xs, sm and base. Every system uses these sizes; a system feels larger or smaller by which steps it uses."
     >
       <Subsection title="Families">
         <div className="grid gap-4 lg:grid-cols-3">
@@ -90,7 +91,7 @@ export function TypeSection() {
 
       <Subsection
         title="Flow"
-        description={`Space between paragraphs of running text: space-y-flow on the parent, or mt-flow. ${theme["--spacing-flow"]}, so it follows the text size.`}
+        description={`Space between paragraphs of running text: space-y-flow on the parent, or mt-flow. ${flow ? `${flow.name}, ` : ""}${theme["--spacing-flow"]}, a spacing step.`}
       >
         <div className="max-w-prose space-y-flow rounded-xl border p-5 text-sm">
           <p>

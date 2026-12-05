@@ -5,25 +5,15 @@ import * as React from "react"
 import { stockPalette, useDesignSystems } from "@/components/showcase/design-systems/provider"
 import { LINK_DISTANCE } from "@/lib/design-systems/links"
 import { paletteVars, resolveValue, scopedCss, type Palette } from "@/lib/design-systems/resolve"
-import { paletteRef } from "@/lib/design-systems/schema"
-import { stockFlow, stockTextSm, typeVars } from "@/lib/design-systems/type-scale"
+import { paletteRef, type ThemeVar } from "@/lib/design-systems/schema"
+import { stockDuration, stockFlow, stockRadius } from "@/lib/design-systems/theme-values"
 import { deltaE, parseColor } from "@/lib/palette"
 import { baseTokens } from "@/lib/tokens"
 import { EntryTuningContext } from "@/lib/tuning"
 
 export type FontOption = { id: string; label: string; family: string }
 
-export type ThemeVar =
-  | "--radius"
-  | "--spacing"
-  | "--font-sans"
-  | "--font-heading"
-  | "--font-mono"
-  | "--text-sm"
-  | "--leading-body"
-  | "--spacing-flow"
-  | "--default-transition-duration"
-  | "--default-transition-timing-function"
+export type { ThemeVar }
 
 export type Overrides = {
   light: Record<string, string>
@@ -32,15 +22,12 @@ export type Overrides = {
 }
 
 export const themeDefaults: Record<ThemeVar, string> = {
-  "--radius": baseTokens.light.radius ?? "0.625rem",
-  "--spacing": "0.25rem",
+  "--radius": baseTokens.light.radius ?? stockRadius,
   "--font-sans": "",
   "--font-heading": "",
   "--font-mono": "",
-  "--text-sm": stockTextSm,
-  "--leading-body": "",
   "--spacing-flow": stockFlow,
-  "--default-transition-duration": "150ms",
+  "--default-transition-duration": stockDuration,
   "--default-transition-timing-function": "cubic-bezier(0.4, 0, 0.2, 1)",
 }
 
@@ -126,7 +113,7 @@ export function TokenOverridesProvider({
     active ? block("html:root", paletteVars(palette)) : "",
     block("html:root:not(.dark)", overrides.light),
     block(".dark", overrides.dark),
-    block("html:root", { ...overrides.theme, ...typeVars(overrides.theme) }),
+    block("html:root", overrides.theme),
     block(".ds-light", light),
     block(".ds-dark", dark),
     ...Object.entries(active?.entries ?? {}).map(([entry, tuning]) => scopedCss(entry, tuning, palette)),
@@ -220,46 +207,4 @@ export function clearLegacyOverrides() {
     localStorage.removeItem(STORAGE_KEY)
     localStorage.removeItem("unending:palette")
   } catch {}
-}
-
-export function exportCss(context: Pick<Context, "light" | "dark" | "theme" | "fonts">) {
-  const { light, dark, theme, fonts } = context
-  const lines = [
-    "/* Paste over the :root and .dark blocks in app/globals.css, then run npm run registry:build. */",
-    block(":root", { ...light, radius: theme["--radius"] }),
-    "",
-    block(".dark", dark),
-  ]
-  const extras: string[] = []
-  const typeTuned = {
-    "--text-sm": theme["--text-sm"] !== themeDefaults["--text-sm"] ? theme["--text-sm"] : undefined,
-    "--leading-body": theme["--leading-body"] || undefined,
-  }
-  for (const [name, value] of Object.entries(typeVars(typeTuned))) extras.push(`  ${name}: ${value};`)
-  if (theme["--spacing-flow"] !== themeDefaults["--spacing-flow"]) extras.push(`  --spacing-flow: ${theme["--spacing-flow"]};`)
-  if (theme["--spacing"] !== themeDefaults["--spacing"])
-    extras.push(`  --spacing: ${theme["--spacing"]};`)
-  if (theme["--default-transition-duration"] !== themeDefaults["--default-transition-duration"])
-    extras.push(`  --default-transition-duration: ${theme["--default-transition-duration"]};`)
-  if (
-    theme["--default-transition-timing-function"] !==
-    themeDefaults["--default-transition-timing-function"]
-  )
-    extras.push(
-      `  --default-transition-timing-function: ${theme["--default-transition-timing-function"]};`
-    )
-  if (extras.length)
-    lines.push("", "/* Add to a @theme block (not @theme inline) in app/globals.css. */", `@theme {\n${extras.join("\n")}\n}`)
-  const picked = (["sans", "heading", "mono"] as const).flatMap((role) => {
-    const font = fonts[role].find((option) => option.family === theme[`--font-${role}`])
-    return font ? [`${font.label} as --font-${role}`] : []
-  })
-  if (picked.length)
-    lines.push(
-      "",
-      `/* Fonts: load ${picked.join(", ")} with next/font in app/fonts.ts, and update the font-* items in registry.json. */`
-    )
-  if (picked.some((label) => label.includes("(local)")))
-    lines.push("/* Graphik is licensed and local only: it can't go in registry.json or ship to other projects. */")
-  return lines.join("\n")
 }

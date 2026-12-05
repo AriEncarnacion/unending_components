@@ -1,6 +1,6 @@
 # Design principles
 
-Every entry, demo and showcase screen is held to these. Each one says what it asks for, what it looks like in this stack, and what to look for when auditing. ADR 0032 records why.
+Every entry, demo and showcase screen is held to these. Each one says what it asks for, what it looks like in this stack, and what to look for when auditing. The Unending catalog's ADR 0032 records why.
 
 ## Values come from the scale
 
@@ -41,7 +41,7 @@ Space is part of the design, not what's left over. Groups breathe, and related t
 
 Text has to be readable. Body text meets WCAG AA, at least 4.5:1 against its background, and large text 3:1.
 
-- **Do:** `text-foreground` and `text-muted-foreground` on their intended surfaces. Status colours are checked against the page in `lib/theme-presets.test.ts`.
+- **Do:** `text-foreground` and `text-muted-foreground` on their intended surfaces. Status colours are checked for contrast against the page they sit on.
 - **Audit:** muted text on muted surfaces, text on tints, low-opacity text (`text-foreground/40`), and placeholder text used as a label.
 
 ## Optical alignment

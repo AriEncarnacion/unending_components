@@ -35,6 +35,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { clearLegacyOverrides, readLegacyOverrides, toStored, type FontOption } from "@/components/showcase/token-overrides"
+import { migrateTheme } from "@/lib/design-systems/theme-values"
 import { semanticScales, type Scale } from "@/lib/palette"
 
 import { describeChanges } from "./changes"
@@ -268,11 +269,13 @@ export function MigrationDialog({ fonts, onCreated }: { fonts: FontOption[]; onC
         }
         const stored = (scheme: "light" | "dark") =>
           Object.fromEntries(Object.entries(overrides[scheme]).map(([token, value]) => [token, toStored(value, next.palette)]))
-        const theme = Object.fromEntries(
-          Object.entries(overrides.theme).map(([key, value]) => [
-            key,
-            key.startsWith("--font-") ? (fonts.find((f) => f.family === value)?.id ?? value) : value,
-          ])
+        const theme = migrateTheme(
+          Object.fromEntries(
+            Object.entries(overrides.theme).map(([key, value]) => [
+              key,
+              key.startsWith("--font-") ? (fonts.find((f) => f.family === value)?.id ?? value) : value,
+            ])
+          )
         )
         return { ...next, tokens: { light: stored("light"), dark: stored("dark"), theme } }
       },

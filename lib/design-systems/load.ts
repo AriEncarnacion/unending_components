@@ -13,6 +13,7 @@ import {
   type SystemFile,
   type Working,
 } from "./schema.ts"
+import { migrateEntry, migrateWorking } from "./theme-values.ts"
 
 export const systemsDir = path.join(process.cwd(), "design-systems")
 
@@ -44,14 +45,15 @@ export async function readCommitted(): Promise<Committed[]> {
     for (const file of files.sort()) {
       if (file.endsWith(".proposed.json")) {
         const proposal = await readJson<ProposalFile>(path.join(dir, "entries", file))
-        proposals[proposal.entry] = proposal
+        proposals[proposal.entry] = migrateEntry(proposal)
       } else if (file.endsWith(".json")) {
         const tuning = await readJson<EntryTuningFile>(path.join(dir, "entries", file))
         entries[tuning.entry] = tuning
       }
     }
     const hash = hashOf({ system, entries })
-    systems.push({ system: scalesOnly(system), entries, proposals, hash })
+    const migrated = migrateWorking({ system: scalesOnly(system), entries })
+    systems.push({ ...migrated, proposals, hash })
   }
   return systems
 }
