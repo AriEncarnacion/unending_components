@@ -32,7 +32,7 @@ Then register it:
 
 Design systems live in `design-systems/<id>/` (`system.json`, plus `entries/<name>.json` for each entry tuned in that system), each a clone of the system's own GitHub repo: the folder is git-ignored here, and Ship builds, tags and pushes each system to its repo. Ari tunes them in the showcase and saves them there; don't edit those files by hand unless asked, and never commit them.
 
-After building a new entry, you may propose a tuning per system: write `design-systems/<id>/entries/<name>.proposed.json` (an entry tuning with a short `note` saying why), only where the system clearly calls for it (its radius, motion or palette). Scoped colours must be palette refs (`palette:jade-8`) or token refs (`token:accent`). Ari accepts or rejects each on `/c/<name>`; a rejected proposal leaves the entry untuned, which means it ships as it is.
+After building a new entry, you may propose a tuning per system: write `design-systems/<id>/entries/<name>.proposed.json` (an entry tuning with a short `note` saying why), only where the system clearly calls for it (its motion, palette or knobs). Spacing, radius and type are system-wide and never tuned per entry (ADR 0032). Scoped colours must be palette refs (`palette:jade-8`) or token refs (`token:accent`). Ari accepts or rejects each on `/c/<name>`; a rejected proposal leaves the entry untuned, which means it ships as it is.
 
 ## Rules
 

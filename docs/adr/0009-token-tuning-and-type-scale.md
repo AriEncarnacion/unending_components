@@ -1,6 +1,6 @@
 # 9. Token tuning, scoping and the type scale
 
-- Status: Accepted
+- Status: Accepted. Partly superseded by ADR 0032: entries no longer scope `--spacing` or `--radius`, and Size and Leading are no longer tunable.
 - Date: 2026-11-23 (recorded from code comments; the decisions are older)
 
 ## Decisions
@@ -16,7 +16,7 @@ The tuner and the palette editor edit whichever scheme the site is showing. The 
 - Light overrides go on the root only when it isn't dark. Dark overrides follow the `.dark` class wherever it is.
 - `.ds-light` and `.ds-dark` are full scopes the system page uses to show both schemes side by side.
 - The palette's steps are CSS variables too.
-- Each tuned entry gets rules scoped to its `data-slot`. In `scopedSelectors` the light rule is guarded so it can't leak into dark.
+- Each tuned entry gets rules scoped to its `data-slot`: colours and motion only (ADR 0032). In `scopedSelectors` the light rule is guarded so it can't leak into dark.
 - An entry may only use palette steps or other tokens for its colours (`RefPicker`).
 
 ### One resolver, two outputs
@@ -31,11 +31,8 @@ Hidden scales are exploratory. The showcase only emits visible scales as variabl
 
 `lib/design-systems/type-scale.ts`:
 
-- **Size** is Tailwind's `--text-sm`, the size shadcn sets UI text at. Changing it scales every `text-*` step by the same ratio.
-- **Leading** sets one line height for the running-text steps (`xs` to `lg`). Headings keep Tailwind's tight line heights. Stock has no single body line height, so stock shows each step keeping Tailwind's own.
-- **Flow** is `--spacing-flow`, the space between paragraphs (`space-y-flow`, `mt-flow`). It's declared in `@theme`, not `@theme inline`, so the tuner can change it live.
-
-Tailwind v4's text scale is stored as a size in rem and a line height as a ratio of it. Lengths given in px are read at 16px to the rem.
+- **Size** and **Leading** were tunable here: one size scaled every `text-*` step by a ratio, and one line height applied to the running-text steps. Both gave fractional pixels, so ADR 0032 removed them. Every system uses Tailwind's text sizes and line heights.
+- **Flow** is `--spacing-flow`, the space between paragraphs (`space-y-flow`, `mt-flow`). It's a spacing step (ADR 0032), declared in `@theme`, not `@theme inline`, so the tuner can change it live.
 
 ### Headings use the heading face
 
