@@ -24,7 +24,7 @@ export default function RootLayout({
       suppressHydrationWarning
       className={cn("antialiased font-sans", ...fontVariables)}
     >
-      <body className="[scrollbar-color:color-mix(in_oklch,var(--muted-foreground)_40%,transparent)_transparent]">
+      <body className="[scrollbar-color:var(--color-scrollbar)_transparent]">
         <ThemeProvider>
           <TooltipProvider>{children}</TooltipProvider>
           <Toaster />

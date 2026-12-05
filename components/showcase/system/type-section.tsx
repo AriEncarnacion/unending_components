@@ -28,7 +28,7 @@ const roleInfo = {
 function FamilyCard({ role, family, label }: { role: "sans" | "heading" | "mono"; family: string; label: string }) {
   const info = roleInfo[role]
   return (
-    <div className="flex min-w-0 flex-col gap-4 rounded-xl border p-5">
+    <div className="flex min-w-0 flex-col gap-4 rounded-xl border p-6">
       <div className="flex flex-col gap-0.5">
         <span className="text-sm font-medium">{label}</span>
         <Readout value={info.utility} />
@@ -93,7 +93,7 @@ export function TypeSection() {
         title="Flow"
         description={`Space between paragraphs of running text: space-y-flow on the parent, or mt-flow. ${flow ? `${flow.name}, ` : ""}${theme["--spacing-flow"]}, a spacing step.`}
       >
-        <div className="max-w-prose space-y-flow rounded-xl border p-5 text-sm">
+        <div className="max-w-prose space-y-flow rounded-xl border p-6 text-sm">
           <p>
             Mateo’s override splits his shift in two. He hands off to Alex at 23:00 and is back on at 03:07, so the
             rotation continues without a gap.
@@ -109,7 +109,7 @@ export function TypeSection() {
         <Subsection title="Weights" description="shadcn uses medium for labels and titles, semibold for headings.">
           <div className="flex flex-col gap-2">
             {weights.map((weight) => (
-              <div key={weight.name} className="flex items-baseline justify-between gap-3">
+              <div key={weight.name} className="flex items-baseline justify-between gap-4">
                 <span className={cn(weight.className, "text-lg")}>Shift handoff</span>
                 <Readout value={`${weight.className} · ${weight.value}`} />
               </div>
@@ -119,7 +119,7 @@ export function TypeSection() {
         <Subsection title="Tracking" description="Tight for large headings; wide for small caps labels.">
           <div className="flex flex-col gap-2">
             {tracking.map((step) => (
-              <div key={step.name} className="flex items-baseline justify-between gap-3">
+              <div key={step.name} className="flex items-baseline justify-between gap-4">
                 <span className={cn(step.className, "text-lg")}>Shift handoff</span>
                 <Readout value={step.value} />
               </div>
@@ -127,7 +127,7 @@ export function TypeSection() {
           </div>
         </Subsection>
         <Subsection title="Leading" description="Line height for running text. relaxed is used in chat answers.">
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             {leading.map((step) => (
               <div key={step.name} className="flex flex-col gap-1">
                 <Readout value={`${step.className} · ${step.value}`} />

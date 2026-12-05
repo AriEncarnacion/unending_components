@@ -265,7 +265,7 @@ function RefPicker({
                         aria-pressed={value === ref}
                         onClick={() => onChange(ref)}
                         className={cn(
-                          "aspect-square rounded-[3px] outline-none ring-offset-1 ring-offset-popover focus-visible:ring-2 focus-visible:ring-ring",
+                          "aspect-square rounded-xs outline-none ring-offset-1 ring-offset-popover focus-visible:ring-2 focus-visible:ring-ring",
                           value === ref && "ring-2 ring-foreground"
                         )}
                         style={{ background: toCss(step) }}

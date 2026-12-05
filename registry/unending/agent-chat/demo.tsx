@@ -122,7 +122,7 @@ function LiveChat() {
   }, [reply, cancel])
   return (
     <AgentChat
-      className="h-[34rem]"
+      className="h-136"
       messages={chat.messages}
       status={chat.status}
       onSubmit={(text) => chat.send(text)}

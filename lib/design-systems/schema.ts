@@ -1,6 +1,6 @@
 import { STEPS, type Scale } from "../palette.ts"
 import { fontById } from "./fonts.ts"
-import { durationOptions, flowOptions, isOption, radiusOptions } from "./theme-values.ts"
+import { durationOptions, flowOptions, isOption, knobValueProblem, radiusOptions } from "./theme-values.ts"
 
 export type SystemId = string
 export type EntryName = string
@@ -308,6 +308,7 @@ export function validate(
         else if (typeof value === "number" && !Number.isFinite(value)) entry(`knob "${key}" must be a finite number`)
         else if (typeof value === "number" && knob.min !== undefined && value < knob.min) entry(`knob "${key}" must be at least ${knob.min}`)
         else if (typeof value === "number" && knob.max !== undefined && value > knob.max) entry(`knob "${key}" must be at most ${knob.max}`)
+        else if (typeof value === "number" && knobValueProblem(knob, value)) entry(`knob "${key}" ${knobValueProblem(knob, value)}`)
         else if (typeof value === "string" && (value.length > 200 || /[\n\r]/.test(value))) entry(`knob "${key}" must be one line of at most 200 characters`)
       }
   }

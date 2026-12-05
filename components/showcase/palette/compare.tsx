@@ -131,7 +131,7 @@ export function AddScaleView({
     ? palette.scales.find((s) => s.id === nearest.scale)
     : undefined
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
         <Label htmlFor={id}>Scale name</Label>
         <Input
@@ -232,13 +232,12 @@ export function PalettePicker({
                     title={`${scale.name} ${i + 1}`}
                     onClick={() => onPick(step)}
                     className={cn(
-                      "flex aspect-square min-w-0 items-center justify-center rounded-[3px] text-xs font-semibold outline-none ring-offset-1 ring-offset-popover hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-transform",
+                      "flex aspect-square min-w-0 items-center justify-center rounded-xs text-xs font-semibold outline-none inset-ring inset-ring-current/10 ring-offset-1 ring-offset-popover hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-transform",
                       selected && "ring-2 ring-foreground"
                     )}
                     style={{
                       background: toCss(color),
                       color: inkOn(color),
-                      boxShadow: "inset 0 0 0 1px color-mix(in oklch, currentColor 12%, transparent)",
                     }}
                   >
                     {isNearest ? "N" : null}

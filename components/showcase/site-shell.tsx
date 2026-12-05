@@ -102,7 +102,7 @@ export function SiteShell({
           <div
             className={cn(
               "mx-auto w-full px-4 py-10 sm:px-8",
-              pathname === "/palette" ? "max-w-[96rem]" : "max-w-5xl"
+              pathname === "/palette" ? "max-w-page" : "max-w-5xl"
             )}
           >
             {children}

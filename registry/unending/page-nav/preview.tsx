@@ -116,7 +116,7 @@ export function PageNavPreview({
           <Separator orientation="vertical" className="h-4" />
           <span className="text-sm capitalize">{title}</span>
         </header>
-        <div className="grid flex-1 gap-3 p-4 sm:grid-cols-3">
+        <div className="grid flex-1 gap-4 p-4 sm:grid-cols-3">
           {[0, 1, 2].map((index) => (
             <div key={index} className="h-28 rounded-xl bg-muted/60" />
           ))}

@@ -22,7 +22,7 @@ const requests: Request[] = [
 
 function RequestCard({ request }: { request: Request }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <Badge variant="outline">{request.kind}</Badge>
       <h3 className="text-xl font-semibold tracking-tight text-balance">{request.title}</h3>
       <p className="font-mono text-sm">{request.when}</p>
@@ -43,7 +43,7 @@ function DeckWithUndo() {
   return (
     <div className="grid gap-6 @2xl/example:grid-cols-[minmax(0,1fr)_14rem]">
       <ReviewDeck
-        className="h-[30rem]"
+        className="h-120"
         items={queue}
         getItemId={(request) => request.id}
         renderCard={(request) => <RequestCard request={request} />}
@@ -67,7 +67,7 @@ function DeckWithUndo() {
           setQueue((previous) => [last.item, ...previous])
         }}
       />
-      <div className="flex flex-col gap-3 text-sm">
+      <div className="flex flex-col gap-4 text-sm">
         <h4 className="font-medium">Decision log</h4>
         {history.length === 0 ? (
           <p className="text-muted-foreground">Nothing decided yet.</p>
@@ -107,7 +107,7 @@ function BooleanDeck() {
   const [queue, setQueue] = React.useState(requests.slice(0, 3))
   return (
     <ReviewDeck
-      className="h-[26rem]"
+      className="h-104"
       items={queue}
       getItemId={(request) => request.id}
       renderCard={(request) => <RequestCard request={request} />}
@@ -122,7 +122,7 @@ function FlakyDeck() {
   const attempts = React.useRef(0)
   return (
     <ReviewDeck
-      className="h-[26rem]"
+      className="h-104"
       items={queue}
       getItemId={(request) => request.id}
       renderCard={(request) => <RequestCard request={request} />}

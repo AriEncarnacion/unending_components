@@ -27,7 +27,9 @@ export type ReviewGesture = {
   angleBuffer: Degrees
 }
 
-const DEFAULT_GESTURE: ReviewGesture = { deadZone: 18, commitDistance: 110, angleBuffer: 7.5 }
+const DEFAULT_GESTURE: ReviewGesture = { deadZone: 16, commitDistance: 112, angleBuffer: 7.5 }
+const MAX_DRAG = { x: 208, y: 168 }
+const DRAG_PX_PER_DEGREE = 32
 
 export function classifyGesture(x: number, y: number, gesture: ReviewGesture = DEFAULT_GESTURE) {
   const distance = Math.hypot(x, y)
@@ -47,9 +49,9 @@ export function classifyGesture(x: number, y: number, gesture: ReviewGesture = D
 }
 
 function renderedPose(x: number, y: number) {
-  const px = Math.max(-210, Math.min(210, x))
-  const py = Math.max(-170, Math.min(170, y))
-  return { x: px, y: py, rotation: px / 32 }
+  const px = Math.max(-MAX_DRAG.x, Math.min(MAX_DRAG.x, x))
+  const py = Math.max(-MAX_DRAG.y, Math.min(MAX_DRAG.y, y))
+  return { x: px, y: py, rotation: px / DRAG_PX_PER_DEGREE }
 }
 
 const unit: Record<ReviewDirection, { x: number; y: number }> = {
@@ -190,11 +192,11 @@ function ReviewDeck<T, A extends string = DefaultActionId>({
   className,
 }: ReviewDeckProps<T, A>) {
   const tuning = useEntryTuning("review-deck", {
-    flightMs: 180,
+    flightMs: 200,
     flightEase: "cubic-bezier(0.2, 0, 0, 1)",
     flightDistance: 260,
-    commitDistance: 110,
-    deadZone: 18,
+    commitDistance: 112,
+    deadZone: 16,
   })
   const terms = { ...defaultTerms, ...termsProp }
   const actions = (actionsProp ?? createReviewActions(terms)) as readonly ReviewAction<A>[]
@@ -389,7 +391,7 @@ function ReviewDeck<T, A extends string = DefaultActionId>({
       onKeyDown={onKeyDown}
       data-slot="review-deck"
       className={cn(
-        "@container/review-deck flex min-h-[30rem] flex-col gap-4 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "@container/review-deck flex min-h-120 flex-col gap-4 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         className
       )}
     >
@@ -437,7 +439,7 @@ function ReviewDeck<T, A extends string = DefaultActionId>({
         {items.length > 1 ? (
           <div
             aria-hidden="true"
-            className="absolute inset-0 translate-y-2 scale-[0.97] rounded-xl border bg-muted/60"
+            className="absolute inset-0 translate-y-2 scale-97 rounded-xl border bg-muted/60"
           />
         ) : null}
 

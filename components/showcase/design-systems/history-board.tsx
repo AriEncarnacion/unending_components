@@ -73,7 +73,7 @@ function HistoryBoard({ history, onJump }: { history: History | null; onJump: (p
           <PopoverTitle>History</PopoverTitle>
           <PopoverDescription>Clears when you close this tab.</PopoverDescription>
         </div>
-        <ol ref={list} aria-label="Steps" className="flex max-h-[60vh] flex-col gap-1 overflow-y-auto border-t p-2">
+        <ol ref={list} aria-label="Steps" className="flex max-h-overlay flex-col gap-1 overflow-y-auto border-t p-2">
           <Row
             title="Session start"
             detail="As it was when you opened it"

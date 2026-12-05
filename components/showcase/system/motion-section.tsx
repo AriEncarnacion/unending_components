@@ -27,6 +27,8 @@ import { useTokens } from "@/components/showcase/token-overrides"
 
 import { Readout, Section, Subsection } from "./section"
 
+const longestDuration = Math.max(...durations.map((step) => step.ms))
+
 function CurvePlot({ value, className }: { value: string; className?: string }) {
   const points = sampleEasing(value)
   const ys = points.map(([, y]) => y)
@@ -49,8 +51,8 @@ function CurvePlot({ value, className }: { value: string; className?: string }) 
 function CurveCard({ easing, isDefault, onUse, duration }: { easing: Easing; isDefault: boolean; onUse: () => void; duration: number }) {
   const [at, setAt] = React.useState(false)
   return (
-    <div className={cn("flex min-w-0 flex-col gap-3 rounded-xl border p-4", isDefault && "border-primary ring-1 ring-primary")}>
-      <div className="flex items-start gap-3">
+    <div className={cn("flex min-w-0 flex-col gap-4 rounded-xl border p-4", isDefault && "border-primary ring-1 ring-primary")}>
+      <div className="flex items-start gap-4">
         <CurvePlot value={easing.value} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -72,7 +74,7 @@ function CurveCard({ easing, isDefault, onUse, duration }: { easing: Easing; isD
         <span
           className="absolute top-1 size-4 rounded-full bg-primary"
           style={{
-            left: at ? "calc(100% - 1.25rem)" : "0.25rem",
+            left: at ? "calc(100% - var(--spacing) * 5)" : "var(--spacing)",
             transition: `left ${duration}ms ${easing.value}`,
           }}
         />
@@ -116,8 +118,8 @@ function Playground({ duration, curve }: { duration: number; curve: string }) {
         </div>
         <div className="relative h-40 overflow-hidden rounded-xl border bg-muted/30">
           <div
-            className="absolute inset-y-0 right-0 flex w-2/3 flex-col gap-2 border-l bg-background p-3 shadow-lg"
-            style={{ transform: open ? "translateX(0)" : "translateX(101%)", transition: transition("transform") }}
+            className="absolute inset-y-0 right-0 flex w-2/3 flex-col gap-2 border-l bg-background p-4 shadow-lg"
+            style={{ transform: open ? "translateX(0)" : "translateX(100%)", transition: transition("transform") }}
           >
             <span className="text-sm font-medium">Sheet</span>
             <span className="h-2 w-3/4 rounded-full bg-muted" />
@@ -129,7 +131,7 @@ function Playground({ duration, curve }: { duration: number; curve: string }) {
           <div
             className="rounded-lg border bg-card px-4 py-3 text-sm shadow-sm"
             style={{
-              transform: open ? "translateY(0)" : "translateY(12px)",
+              transform: open ? "translateY(0)" : "translateY(calc(var(--spacing) * 3))",
               opacity: open ? 1 : 0.4,
               transition: transition("transform, opacity"),
             }}
@@ -199,10 +201,10 @@ export function MotionSection() {
         <Subsection title="Durations" description="Faster for small, frequent things; slower for big surfaces. Anything blocking input should finish within 300ms.">
           <div className="flex flex-col gap-2">
             {durations.map((step) => (
-              <div key={step.ms} className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-3">
+              <div key={step.ms} className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-4">
                 <Readout value={`${step.ms}ms`} />
                 <div className="flex flex-col gap-1">
-                  <span className="h-2 rounded-full bg-primary/80" style={{ width: `${(step.ms / 500) * 100}%` }} />
+                  <span className="h-2 rounded-full bg-primary/80" style={{ width: `${(step.ms / longestDuration) * 100}%` }} />
                   <span className="text-xs text-muted-foreground">{step.where}</span>
                 </div>
               </div>
@@ -215,7 +217,7 @@ export function MotionSection() {
         title="Curves"
         description="Click a track to play it at the race duration below. The highlighted card is the current default for transition-* utilities."
       >
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {easings.map((easing) => (
             <CurveCard
               key={easing.name}
@@ -250,12 +252,12 @@ export function MotionSection() {
           </div>
           <div className="flex flex-col gap-1.5">
             {easings.map((easing) => (
-              <div key={easing.name} className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-3">
+              <div key={easing.name} className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-4">
                 <span className="truncate text-xs">{easing.name}</span>
                 <div className="relative h-5 rounded-full bg-muted">
                   <span
                     className="absolute top-0.5 size-4 rounded-full bg-primary"
-                    style={{ left: race ? "calc(100% - 1.125rem)" : "0.125rem", transition: `left ${duration}ms ${easing.value}` }}
+                    style={{ left: race ? "calc(100% - var(--spacing) * 4.5)" : "calc(var(--spacing) * 0.5)", transition: `left ${duration}ms ${easing.value}` }}
                   />
                 </div>
               </div>

@@ -221,7 +221,7 @@ function LinkTokensDialog({
                 beside the scale it&apos;s nearest to.
               </DialogDescription>
             </DialogHeader>
-            <div className="-mx-6 max-h-[65vh] overflow-y-auto px-6 py-1">
+            <div className="-mx-6 max-h-overlay overflow-y-auto px-6 py-1">
               <AddScaleView
                 color={group[0].color}
                 palette={ds.active.system.palette}
@@ -245,7 +245,7 @@ function LinkTokensDialog({
               </DialogDescription>
             </DialogHeader>
             {groups.length && ds.active ? (
-              <ol className="-mx-6 flex max-h-[60vh] flex-col gap-3 overflow-y-auto px-6 py-1">
+              <ol className="-mx-6 flex max-h-overlay flex-col gap-4 overflow-y-auto px-6 py-1">
                 {groups.map((members) => (
                   <LinkCard
                     key={keyOf(members)}
@@ -299,7 +299,7 @@ function LinkCard({
   return (
     <li className="flex flex-col gap-4 rounded-lg border p-4">
       <div className="flex flex-wrap gap-6">
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
           <span className="font-mono text-sm break-all">{members[0].value}</span>
           <div className="flex flex-col gap-1">
             <span className="text-sm text-muted-foreground">Used for</span>
@@ -441,7 +441,7 @@ export function RebuildDialog() {
             you rebuild, and you can undo it.
           </DialogDescription>
         </DialogHeader>
-        <ol className="-mx-6 flex max-h-[55vh] flex-col gap-3 overflow-y-auto px-6 py-1">
+        <ol className="-mx-6 flex max-h-overlay flex-col gap-4 overflow-y-auto px-6 py-1">
           {proposals.map((proposal) => {
             const merged = into[proposal.id]
             const target = merged
@@ -452,7 +452,7 @@ export function RebuildDialog() {
             return (
               <li
                 key={proposal.id}
-                className="flex flex-col gap-3 rounded-lg border p-3"
+                className="flex flex-col gap-4 rounded-lg border p-4"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <Swatch color={proposal.key} />

@@ -5,6 +5,8 @@ import { emptyEntryTuning, themeValueProblem, type EntryTuningFile, type SystemF
 import {
   durationOptions,
   flowOptions,
+  knobDeclarationProblems,
+  knobValueProblem,
   lengthPx,
   migrateEntry,
   migrateSystem,
@@ -85,4 +87,16 @@ test("validation accepts only the allowed values", () => {
   assert.match(themeValueProblem("--default-transition-duration", "170ms") ?? "", /duration step/)
   assert.match(themeValueProblem("--spacing", "0.25rem") ?? "", /isn't a theme variable/)
   assert.match(themeValueProblem("--text-sm", "0.875rem") ?? "", /isn't a theme variable/)
+})
+
+test("duration knobs stay on duration steps and distance knobs on the 4px grid", () => {
+  const duration = { key: "ms", label: "ms", kind: "duration", default: 200, min: 75, max: 500 } as const
+  const distance = { key: "px", label: "px", kind: "distance", default: 112, min: 40, max: 240, step: 4 } as const
+  assert.deepEqual(knobDeclarationProblems(duration), [])
+  assert.deepEqual(knobDeclarationProblems(distance), [])
+  assert.match(knobDeclarationProblems({ ...duration, default: 180 }).join(), /duration step/)
+  assert.match(knobDeclarationProblems({ ...duration, step: 10 }).join(), /can't set step/)
+  assert.match(knobDeclarationProblems({ ...distance, default: 110, step: 5 }).join(), /default must be on the 4px grid,step must be on the 4px grid/)
+  assert.equal(knobValueProblem(duration, 300), null)
+  assert.match(knobValueProblem(distance, 18) ?? "", /4px grid/)
 })

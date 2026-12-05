@@ -7,6 +7,7 @@ import { hashOf, readCommitted, systemsDir, writeWorking } from "../lib/design-s
 import { fontById, fontItem, fontRoles, stockFonts } from "../lib/design-systems/fonts.ts"
 import { paletteVars, scopedSelectors, scopedVars, toVar } from "../lib/design-systems/resolve.ts"
 import { validate, type Knob, type SystemFile, type Working } from "../lib/design-systems/schema.ts"
+import { knobDeclarationProblems } from "../lib/design-systems/theme-values.ts"
 import { previewFiles } from "../lib/ship/preview.ts"
 
 const root = process.cwd()
@@ -122,8 +123,10 @@ function checkKnobDefaults(knobs: Record<string, Knob[]>) {
         }
       }
     }
-    for (const knob of declared)
+    for (const knob of declared) {
       if (!seen.has(knob.key)) problems.push(`${item.name}: knob "${knob.key}" is declared but useEntryTuning never uses it`)
+      for (const problem of knobDeclarationProblems(knob)) problems.push(`${item.name}: knob "${knob.key}" ${problem}`)
+    }
   }
 }
 

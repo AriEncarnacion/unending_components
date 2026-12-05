@@ -1,4 +1,13 @@
-import { scopedThemeVars, themeVars, type EntryTuningFile, type ScopedThemeVar, type SystemFile, type ThemeVar, type Working } from "./schema.ts"
+import {
+  scopedThemeVars,
+  themeVars,
+  type EntryTuningFile,
+  type Knob,
+  type ScopedThemeVar,
+  type SystemFile,
+  type ThemeVar,
+  type Working,
+} from "./schema.ts"
 
 export type Option = { name: string; value: string }
 
@@ -18,7 +27,29 @@ export const flowOptions: Option[] = [
   { name: "Loose", value: "2rem" },
 ]
 
-export const durationOptions: Option[] = [75, 100, 150, 200, 300, 500, 700].map((ms) => ({ name: `${ms}ms`, value: `${ms}ms` }))
+export const durationStepsMs = [75, 100, 150, 200, 300, 500, 700]
+export const durationOptions: Option[] = durationStepsMs.map((ms) => ({ name: `${ms}ms`, value: `${ms}ms` }))
+export const gridPx = 4
+
+export function knobValueProblem(knob: Knob, value: number): string | null {
+  if (knob.kind === "duration" && !durationStepsMs.includes(value))
+    return `must be a Tailwind duration step: ${durationStepsMs.join(", ")}ms`
+  if (knob.kind === "distance" && value % gridPx) return `must be on the ${gridPx}px grid`
+  return null
+}
+
+export function knobDeclarationProblems(knob: Knob): string[] {
+  if (typeof knob.default !== "number") return []
+  const problems = [knobValueProblem(knob, knob.default)].filter((p): p is string => p !== null).map((p) => `default ${p}`)
+  if (knob.kind === "duration" && knob.step !== undefined) problems.push("takes its steps from the duration scale, so it can't set step")
+  if (knob.kind === "distance") {
+    for (const [name, bound] of [["min", knob.min], ["max", knob.max], ["step", knob.step]] as const)
+      if (bound !== undefined && bound % gridPx) problems.push(`${name} must be on the ${gridPx}px grid`)
+  }
+  if (knob.min !== undefined && knob.default < knob.min) problems.push("default is below min")
+  if (knob.max !== undefined && knob.default > knob.max) problems.push("default is above max")
+  return problems
+}
 
 export const stockRadius = "0.625rem"
 export const stockFlow = "1.25rem"

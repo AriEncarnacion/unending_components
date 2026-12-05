@@ -52,7 +52,7 @@ export function Subsection({
   className?: string
 }) {
   return (
-    <div className={cn("flex flex-col gap-3", className)}>
+    <div className={cn("flex flex-col gap-4", className)}>
       <div className="flex flex-col gap-0.5">
         <h3 className="text-sm font-medium">{title}</h3>
         {description ? <p className="text-xs text-muted-foreground text-pretty">{description}</p> : null}

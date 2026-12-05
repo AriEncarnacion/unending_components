@@ -56,9 +56,9 @@ function Menu({ items, highlighted }: { items: { label: string; Icon?: React.Com
 
 function SurfacesDemo() {
   return (
-    <div className="relative flex flex-col gap-3 bg-background p-4 pb-24 text-foreground">
+    <div className="relative flex flex-col gap-4 bg-background p-4 pb-24 text-foreground">
       <p className="text-sm">The page, with its text.</p>
-      <Card className="w-[75%]">
+      <Card className="w-3/4">
         <CardHeader>
           <CardTitle>A card</CardTitle>
           <CardDescription>Raised, bounded content.</CardDescription>
@@ -114,7 +114,7 @@ function StatusDemo() {
 
 function QuietDemo() {
   return (
-    <div className="flex flex-col gap-3 bg-background p-4 text-foreground">
+    <div className="flex flex-col gap-4 bg-background p-4 text-foreground">
       <div className="flex flex-col gap-0.5">
         <p className="font-medium">Quarterly report</p>
         <p className="text-sm text-muted-foreground">Updated 2 hours ago</p>
@@ -137,17 +137,17 @@ function LinesDemo() {
 }
 
 const series = [
-  { fill: "bg-chart-1", height: "h-[80%]" },
-  { fill: "bg-chart-2", height: "h-[60%]" },
-  { fill: "bg-chart-3", height: "h-[90%]" },
-  { fill: "bg-chart-4", height: "h-[45%]" },
-  { fill: "bg-chart-5", height: "h-[70%]" },
+  { fill: "bg-chart-1", height: "h-4/5" },
+  { fill: "bg-chart-2", height: "h-3/5" },
+  { fill: "bg-chart-3", height: "h-9/10" },
+  { fill: "bg-chart-4", height: "h-9/20" },
+  { fill: "bg-chart-5", height: "h-7/10" },
 ]
 
 function ChartsDemo() {
   return (
     <div className="bg-background p-4 text-foreground">
-      <div className="flex h-36 items-end gap-3 border-b border-border">
+      <div className="flex h-36 items-end gap-4 border-b border-border">
         {series.map(({ fill, height }) => (
           <span key={fill} className={cn("flex-1 rounded-t-md", fill, height)} />
         ))}
@@ -164,7 +164,7 @@ const sidebarItems = [
 
 function SidebarDemo() {
   return (
-    <SidebarProvider className="min-h-0" style={{ "--sidebar-width": "13rem" } as React.CSSProperties}>
+    <SidebarProvider className="min-h-0" style={{ "--sidebar-width": "calc(var(--spacing) * 52)" } as React.CSSProperties}>
       <Sidebar collapsible="none" className="border-r border-sidebar-border">
         <SidebarHeader>
           <SidebarMenu>

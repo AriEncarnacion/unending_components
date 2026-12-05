@@ -140,11 +140,11 @@ function InspectorSection({
         ) : null}
       </CollapsibleTrigger>
       <CollapsibleContent
-        className="flex h-(--collapsible-panel-height) min-h-0 flex-col overflow-hidden transition-[height] data-ending-style:h-0 data-starting-style:h-0"
-        style={{ transitionDuration: `${tuning.sectionMs}ms` }}
+        className="flex h-(--collapsible-panel-height) min-h-0 flex-col overflow-hidden transition-[height] duration-(--section-ms) data-ending-style:h-0 data-starting-style:h-0"
+        style={{ "--section-ms": `${tuning.sectionMs}ms` } as React.CSSProperties}
       >
         <ScrollArea className="mr-1.5 mb-1.5 flex min-h-0 flex-1 flex-col [&>[data-slot=scroll-area-viewport]]:min-h-0 [&>[data-slot=scroll-area-viewport]]:overscroll-contain">
-          <div className="flex flex-col gap-4 pt-1 pr-6.5 pb-4 pl-4">{children}</div>
+          <div className="flex flex-col gap-4 pt-1 pr-6 pb-4 pl-4">{children}</div>
         </ScrollArea>
       </CollapsibleContent>
     </Collapsible>

@@ -121,7 +121,7 @@ export function SystemPage({ entry = null }: { entry?: string | null }) {
           tunerOpen={tunerOpen}
           onTunerOpenChange={setTunerOpen}
         >
-          <div className="mx-auto w-full max-w-[96rem] px-4 py-10 @xl:px-8">{content}</div>
+          <div className="mx-auto w-full max-w-page px-4 py-10 @xl:px-8">{content}</div>
         </Pane>
       </ResizablePanel>
       {entry ? (

@@ -8,9 +8,9 @@ import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
 
-const block = "mt-[2em] first:mt-0"
+const block = "mt-8 first:mt-0"
 const heading = `${block} font-semibold`
-const list = `${block} flex flex-col gap-[0.6em] pl-[1.5em] [h3+&]:mt-[0.75em] [h4+&]:mt-[0.75em] [li>&]:mt-[0.6em]`
+const list = `${block} flex flex-col gap-2 pl-6 [h3+&]:mt-2 [h4+&]:mt-2 [li>&]:mt-2`
 
 const markdownComponents: Components = {
   h1: ({ children }) => <h3 className={heading}>{children}</h3>,
@@ -32,9 +32,9 @@ const markdownComponents: Components = {
     className ? (
       <code className={className}>{children}</code>
     ) : (
-      <code className="rounded bg-background px-1 py-0.5 font-mono text-[0.85em]">{children}</code>
+      <code className="rounded bg-background px-1 py-0.5 font-mono text-code">{children}</code>
     ),
-  pre: ({ children }) => <pre className={`${block} overflow-x-auto rounded-md bg-background p-3 font-mono text-xs`}>{children}</pre>,
+  pre: ({ children }) => <pre className={`${block} overflow-x-auto rounded-md bg-background p-4 font-mono text-xs`}>{children}</pre>,
   blockquote: ({ children }) => <blockquote className={`${block} border-l-2 pl-3 text-muted-foreground`}>{children}</blockquote>,
   hr: () => <hr className={`${block} border-border`} />,
   table: ({ children }) => (
@@ -76,7 +76,7 @@ export function Findings({ text, copyText, format }: { text: string; copyText: s
       <div className="flex justify-end">
         <CopyButton text={copyText} label="Copy feedback" />
       </div>
-      <div className="max-h-[30rem] overflow-y-auto rounded-lg bg-muted p-4 text-sm leading-[1.75] [scrollbar-color:color-mix(in_oklch,var(--muted-foreground)_50%,transparent)_transparent] [scrollbar-width:thin]">
+      <div className="max-h-120 overflow-y-auto rounded-lg bg-muted p-4 text-sm leading-relaxed [scrollbar-color:var(--color-scrollbar)_transparent] [scrollbar-width:thin]">
         {format === "markdown" ? (
           <Markdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
             {text}

@@ -102,7 +102,7 @@ const components: Components = {
       return <MarkdownCode language={match?.[1] ?? ""} value={value} />
     return (
       <code
-        className={cn("rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.85em]", className)}
+        className={cn("rounded-sm bg-muted px-1 py-0.5 font-mono text-code", className)}
         {...props}
       >
         {children}
@@ -122,7 +122,7 @@ function ChatMarkdown({ children, streaming, className, ...props }: ChatMarkdown
       data-slot="chat-markdown"
       data-streaming={streaming || undefined}
       className={cn(
-        "flex min-w-0 flex-col gap-3 text-sm wrap-break-word",
+        "flex min-w-0 flex-col gap-4 text-sm wrap-break-word",
         "data-streaming:[&>*:last-child]:after:ml-0.5 data-streaming:[&>*:last-child]:after:inline-block data-streaming:[&>*:last-child]:after:h-[1em] data-streaming:[&>*:last-child]:after:w-[0.5em] data-streaming:[&>*:last-child]:after:translate-y-[0.15em] data-streaming:[&>*:last-child]:after:animate-pulse data-streaming:[&>*:last-child]:after:bg-foreground data-streaming:[&>*:last-child]:after:content-['']",
         className
       )}

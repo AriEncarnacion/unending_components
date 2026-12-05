@@ -66,7 +66,7 @@ function Command({ value }: { value: string }) {
 
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <li className="flex gap-3">
+    <li className="flex gap-4">
       <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted font-mono text-xs text-muted-foreground">
         {n}
       </span>
@@ -93,7 +93,7 @@ export function InfoButton() {
       >
         <InfoIcon />
       </DialogTrigger>
-      <DialogContent className="flex max-h-[min(40rem,calc(100dvh-2rem))] flex-col sm:max-w-xl">
+      <DialogContent className="flex max-h-[min(--spacing(160),calc(100dvh-(--spacing(8))))] flex-col sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Unending catalog</DialogTitle>
           <DialogDescription>
@@ -108,7 +108,7 @@ export function InfoButton() {
           </TabsList>
 
           <TabsContent value="guide" className="-mx-4 overflow-y-auto px-4 pt-2">
-            <dl className="flex flex-col gap-3">
+            <dl className="flex flex-col gap-4">
               {pages.map((page) => (
                 <div key={page.name} className="flex flex-col gap-0.5">
                   <dt className="font-medium">{page.name}</dt>
@@ -124,14 +124,14 @@ export function InfoButton() {
           </TabsContent>
 
           <TabsContent value="commands" className="-mx-4 overflow-y-auto px-4 pt-2">
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-6">
               {commandSections.map((section) => (
-                <section key={section.title} className="flex flex-col gap-3">
+                <section key={section.title} className="flex flex-col gap-4">
                   <div className="flex flex-col gap-0.5">
                     <h3 className="font-medium">{section.title}</h3>
                     <p className="text-xs text-muted-foreground">{section.context}</p>
                   </div>
-                  <ul className="flex flex-col gap-3">
+                  <ul className="flex flex-col gap-4">
                     {section.commands.map((command) => (
                       <li key={command.name} className="flex flex-col gap-0.5">
                         <code className="font-mono text-xs font-medium break-all">{command.name}</code>

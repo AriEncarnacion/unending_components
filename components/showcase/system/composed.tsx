@@ -143,7 +143,7 @@ export function ComposedScreen() {
                   <FieldLabel htmlFor="add-person">Person</FieldLabel>
                   <Input id="add-person" defaultValue="Mateo Cruz" />
                 </Field>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-4">
                   <Field>
                     <FieldLabel htmlFor="add-start">Starts</FieldLabel>
                     <Input id="add-start" defaultValue="Mon 08:00" className="font-mono" />
@@ -263,7 +263,7 @@ export function ComposedScreen() {
                       <SheetTitle>Handoff message preview</SheetTitle>
                       <SheetDescription>What #support-rota sees at each handoff.</SheetDescription>
                     </SheetHeader>
-                    <div className="mx-4 rounded-lg border bg-muted/40 p-3 text-sm">
+                    <div className="mx-4 rounded-lg border bg-muted/40 p-4 text-sm">
                       <p className="font-medium">Primary support · handoff</p>
                       <p className="text-muted-foreground">Alex hands back to Mateo at Sat 03:07. Two incidents still open.</p>
                     </div>
@@ -387,7 +387,7 @@ export function ComposedScreen() {
               <AgentTrace steps={steps} defaultOpen />
             </CardContent>
           </Card>
-          <div className="flex items-center gap-3 rounded-xl border bg-card p-4">
+          <div className="flex items-center gap-4 rounded-xl border bg-card p-4">
             <Skeleton className="size-10 rounded-full" />
             <div className="flex flex-1 flex-col gap-2">
               <Skeleton className="h-3 w-3/5" />

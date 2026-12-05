@@ -44,7 +44,7 @@ function ColorEditor({ token, scheme }: { token: string; scheme: "light" | "dark
   const channel = (name: "l" | "c" | "h" | "alpha", label: string, max: number, step: number, display: (n: number) => string) =>
     parsed ? (
       <InspectorRow label={label} htmlFor={id(name)}>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           <Slider
             id={id(name)}
             aria-label={`${token} ${label}`}
@@ -60,7 +60,7 @@ function ColorEditor({ token, scheme }: { token: string; scheme: "light" | "dark
     ) : null
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
         <label
           className="relative size-9 shrink-0 cursor-pointer overflow-hidden rounded-lg border focus-within:ring-3 focus-within:ring-ring/50"

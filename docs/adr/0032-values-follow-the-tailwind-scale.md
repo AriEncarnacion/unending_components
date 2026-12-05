@@ -45,7 +45,7 @@ What the tuner and Ship generate is held to the same bar as hand-written classes
 
 Decided by Ari on 2026-12-04, after the audit.
 
-- **Spacing is fixed.** `--spacing` stays at Tailwind's 0.25rem and isn't tunable. A system gets denser or roomier by which steps it uses, not by changing the unit. Flow (`--spacing-flow`) is a choice of spacing step: `--spacing(3)`, `(4)`, `(5)`, `(6)` or `(8)`.
+- **Spacing is fixed.** `--spacing` stays at Tailwind's 0.25rem and isn't tunable. A system gets denser or roomier by which steps it uses, not by changing the unit. Flow (`--spacing-flow`) is a choice of spacing step, stored as rem so it reads the same in every context: 0.75rem, 1rem, 1.25rem (stock), 1.5rem or 2rem, which are steps 3, 4, 5, 6 and 8.
 - **Radius keeps shadcn's multipliers.** `rounded-sm` to `rounded-4xl` stay 0.6×, 0.8×, 1×, 1.4×, 1.8×, 2.2× and 2.6× of `--radius`, so an app's own `shadcn init` agrees with the system. The tuner offers only the values that give whole pixels at every step: 0, 5, 10 (stock), 15 and 20px.
 - **Type is fixed.** Every system uses Tailwind's text sizes and line heights, which are whole pixels. Size and Leading are no longer tunables.
 - **Motion uses Tailwind's duration steps:** 75, 100, 150, 200, 300, 500 and 700ms.

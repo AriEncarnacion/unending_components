@@ -55,7 +55,7 @@ function ShiftInspector({ initial, idPrefix }: { initial: Shift[]; idPrefix: str
 
   return (
     <InspectorPanel
-      className="h-[36rem] max-w-sm"
+      className="h-144 max-w-sm"
       kind="Shift"
       count={draft.length}
       title={draft[0] ? `${draft[0].person} · ${draft[0].role}` : undefined}
@@ -133,7 +133,7 @@ function ShiftInspector({ initial, idPrefix }: { initial: Shift[]; idPrefix: str
           onChange={(event) => set("note", event.target.value)}
         />
       </InspectorSection>
-      <div className="flex justify-end gap-2 p-3">
+      <div className="flex justify-end gap-2 p-4">
         <Button type="button" size="sm" disabled={!dirty} onClick={() => setSaved(draft)}>
           {dirty ? "Save changes" : "Saved"}
         </Button>
